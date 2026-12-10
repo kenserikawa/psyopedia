@@ -79,7 +79,7 @@
       "type": "Tipo",
       "outcome": "Resultado",
       "sources": "{count, plural, =0 {Sin fuentes} one {# fuente} other {# fuentes}}",
-      "open": "Clic para abrir el expediente"
+      "open": "Abrir expediente"
     },
     "zoom": {
       "in": "Acercar",

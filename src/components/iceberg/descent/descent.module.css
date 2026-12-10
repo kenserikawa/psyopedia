@@ -898,9 +898,46 @@
   }
 }
 
+/* Móvil en horizontal: el ancho de escritorio con 390px de alto. Mismas
+   renuncias que en vertical (HUD y tarjeta fuera) y la lista anclada abajo
+   para que quepan las cinco filas. */
+@media (min-width: 768px) and (max-height: 500px) {
+  .hud,
+  .card {
+    display: none;
+  }
+
+  .feats {
+    top: auto;
+    bottom: 5vh;
+  }
+}
+
 /* ─── Móvil ──────────────────────────────────────────────────────────── */
 
+/* --rail: franja derecha reservada al raíl de profundidad (botones de 44px
+   pegados al borde). Ningún texto entra en ella. */
 @media (max-width: 767px) {
+  .descent {
+    --rail: 52px;
+  }
+
+  .chip {
+    font-size: 11px;
+  }
+
+  /* El HUD repite el chip del titular y choca con el pie: fuera en móvil. */
+  .hud {
+    display: none;
+  }
+
+  .vision {
+    left: 18px;
+    right: var(--rail);
+    width: auto;
+    transform: translateY(-50%);
+  }
+
   .fl1 {
     width: 16vw;
   }
@@ -925,7 +962,7 @@
 
   .caption {
     left: 18px;
-    right: 18px;
+    right: var(--rail);
     bottom: calc(76px + var(--pushed, 0px));
   }
 
@@ -936,7 +973,7 @@
 
   .station {
     left: 18px;
-    right: 18px;
+    right: var(--rail);
     top: 10vh;
     width: auto;
   }
@@ -951,30 +988,37 @@
 
   .cred {
     left: 18px;
+    right: var(--rail);
     top: 10vh;
-    max-width: 84vw;
+    max-width: none;
   }
 
+  /* La tarjeta repite el total del titular y los recuentos de la lista, y no
+     cabe entre los dos sin pisarlos. */
   .card {
-    left: 18px;
-    top: 34vh;
-    width: 210px;
+    display: none;
   }
 
   .feats {
     left: 18px;
-    right: 18px;
+    right: var(--rail);
     top: auto;
     bottom: 6vh;
     width: auto;
   }
 
   .feat {
-    font-size: 10px;
+    font-size: 11px;
     grid-template-columns: 26px 1fr auto;
   }
 
   .feat > span:last-child {
+    display: none;
+  }
+
+  /* En vertical las etiquetas solo salían con el dot activo, y entonces el
+     expediente ya muestra el título: quedaban medio tapadas por la hoja. */
+  .hs[data-side="none"] .lbl {
     display: none;
   }
 }

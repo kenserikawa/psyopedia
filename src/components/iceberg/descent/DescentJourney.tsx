@@ -349,7 +349,10 @@ export default function DescentJourney({ operations, locale }: Props) {
         el.dataset.ready = "1";
       });
 
-      lineLength = line.getTotalLength();
+      // Desde los puntos y no con getTotalLength(): en móvil la tarjeta va con
+      // display:none y no todos los navegadores miden geometría sin renderizar.
+      const pts = Array.from(line.points);
+      lineLength = pts.reduce((sum, p, i) => (i ? sum + Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) : 0), 0);
       line.style.strokeDasharray = `${lineLength}`;
       snow?.resize();
       cacheRef.current?.setFocus(focusXAt(sp));

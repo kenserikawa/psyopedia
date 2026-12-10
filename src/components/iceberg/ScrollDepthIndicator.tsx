@@ -55,13 +55,14 @@ export default function ScrollDepthIndicator({ onSelectLevel }: ScrollDepthIndic
   }, []);
 
   return (
-    <div className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 pointer-events-none">
-      <div ref={trackRef} className="w-px h-36 md:h-48 relative" style={{ backgroundColor: "rgba(10,22,40,0.15)" }}>
+    <div className="absolute right-1 md:right-8 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 pointer-events-none">
+      <div ref={trackRef} className="relative hidden h-48 w-px md:block" style={{ backgroundColor: "rgba(10,22,40,0.15)" }}>
         <div ref={fillRef} className="w-px absolute top-0" style={{ height: "0%", backgroundColor: "#1a3a5c" }} />
       </div>
 
       {/* Cada marca salta a su nivel. El botón es mayor que el punto para que
-          sea alcanzable con el dedo sin engordar la marca visual. */}
+          sea alcanzable con el dedo sin engordar la marca visual (44px en
+          móvil, donde la pista y el DEPTH no caben junto al texto). */}
       <div className="flex flex-col items-center">
         {ICEBERG_LEVELS.map((level, i) => (
           <button
@@ -70,7 +71,7 @@ export default function ScrollDepthIndicator({ onSelectLevel }: ScrollDepthIndic
             type="button"
             onClick={() => onSelectLevel?.(level.level)}
             aria-label={t("goToLevel", { level: level.level })}
-            className="pointer-events-auto flex h-5 w-5 cursor-pointer items-center justify-center"
+            className="pointer-events-auto flex h-11 w-11 cursor-pointer items-center justify-center md:h-5 md:w-5"
           >
             <div
               ref={(el) => { dotRefs.current[i] = el; }}
@@ -82,7 +83,7 @@ export default function ScrollDepthIndicator({ onSelectLevel }: ScrollDepthIndic
 
       <span
         ref={depthRef}
-        className="text-[9px] font-mono rotate-90 mt-3 whitespace-nowrap transition-colors duration-500 motion-reduce:transition-none"
+        className="hidden text-[9px] font-mono rotate-90 mt-3 whitespace-nowrap md:block transition-colors duration-500 motion-reduce:transition-none"
         style={{ color: "#1a3a5c" }}
       >
         DEPTH 0%

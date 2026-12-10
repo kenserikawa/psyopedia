@@ -60,20 +60,21 @@ export default function ClassifiedPanel({ operations }: { operations: IcebergOpe
   return (
     <div
       // Escritorio: abajo a la izquierda (los dots ocupan la derecha y el raíl el
-      // borde). Móvil: hoja inferior a todo el ancho.
-      className="absolute bottom-3 left-3 right-3 z-20 max-h-[46vh] overflow-hidden pointer-events-none transition-all duration-300 ease-out motion-reduce:transition-none md:bottom-24 md:left-12 md:right-auto md:w-80 md:max-h-none"
+      // borde). Móvil: hoja inferior hasta el raíl, con el pie y su enlace
+      // siempre visibles (el tope de altura recorta el cuerpo, no el pie).
+      className="absolute bottom-3 left-3 right-14 z-20 pointer-events-none transition-all duration-300 ease-out motion-reduce:transition-none md:bottom-24 md:left-12 md:right-auto md:w-80"
       style={{
         opacity: visible ? 1 : 0,
         transform: visible ? 'translateY(0)' : 'translateY(10px)',
       }}
     >
-      <div className="border border-white/20 bg-black/45 backdrop-blur-sm font-serif text-white">
+      <div className="flex max-h-[46vh] flex-col border border-white/20 bg-black/45 backdrop-blur-sm font-serif text-white md:max-h-[calc(100vh-8rem)]">
         {/* Cabecera del expediente */}
         <div className="flex items-baseline justify-between border-b border-white/15 px-4 py-2">
-          <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-white/50">
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/50 md:text-[9px]">
             {t('dossier.header')}
           </p>
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/50 md:text-[9px] md:text-white/40">
             {t('dossier.level')} {display.icebergLevel}/{ICEBERG_LEVELS.length}
           </p>
         </div>
@@ -94,7 +95,7 @@ export default function ClassifiedPanel({ operations }: { operations: IcebergOpe
           ))}
         </div>
 
-        <div className="px-4 py-3">
+        <div className="min-h-0 overflow-hidden px-4 py-3">
           <h3 className="text-lg leading-tight">{display.title}</h3>
           <p className="mt-1 text-[10px] uppercase tracking-wider text-white/55">
             {tEnum(`era.${display.era}`)} · {tEnum(`status.${display.status}`)}
@@ -110,7 +111,7 @@ export default function ClassifiedPanel({ operations }: { operations: IcebergOpe
           </p>
 
           {(types.length > 0 || actors.length > 0 || display.outcome) && (
-            <div className="mt-3 space-y-1.5 border-t border-white/10 pt-3">
+            <div className="mt-3 hidden space-y-1.5 border-t border-white/10 pt-3 md:block">
               {types.length > 0 && <MetaRow label={t('dossier.type')} value={types.join(' · ')} />}
               {actors.length > 0 && <MetaRow label={t('dossier.actors')} value={actors.join(' · ')} />}
               {display.outcome && (
@@ -121,8 +122,8 @@ export default function ClassifiedPanel({ operations }: { operations: IcebergOpe
         </div>
 
         {/* Pie: respaldo documental y la única acción que sí navega */}
-        <div className="flex items-center justify-between border-t border-white/15 px-4 py-2">
-          <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-white/40">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/15 px-4 py-1 md:py-2">
+          <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-white/50 md:text-[9px] md:text-white/40">
             {t('dossier.sources', { count: display.sourceCount ?? 0 })}
           </span>
           {/* Enlace de verdad, no una pista escrita: es la única forma de abrir
@@ -130,7 +131,7 @@ export default function ClassifiedPanel({ operations }: { operations: IcebergOpe
               El contenedor es pointer-events-none; esto lo reactiva. */}
           <Link
             href={`/${locale}/catalog/${display.slug}`}
-            className="pointer-events-auto font-mono text-[9px] uppercase tracking-[0.15em] text-sky-200/80 underline-offset-4 hover:text-sky-100 hover:underline focus-visible:text-sky-100 focus-visible:underline"
+            className="pointer-events-auto inline-flex min-h-11 items-center whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.15em] text-sky-200/80 md:min-h-0 md:text-[9px] underline-offset-4 hover:text-sky-100 hover:underline focus-visible:text-sky-100 focus-visible:underline"
           >
             {t('dossier.open')} →
           </Link>
