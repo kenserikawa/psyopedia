@@ -85,7 +85,60 @@
       "in": "Acercar",
       "out": "Alejar"
     },
-    "goToLevel": "Ir al nivel {level}"
+    "goToLevel": "Ir al nivel {level}",
+    "descent": {
+      "heroChip": "{count} expedientes · 5 niveles",
+      "headline": "El iceberg de las psyops",
+      "hudFiles": "EXPED.",
+      "hudAccess": "ACCESO",
+      "hudPublic": "PÚBLICO",
+      "hudLevel": "Nivel 1 / 5",
+      "caption": "De lo conocido\na la conspiración profunda:\ncinco niveles de operaciones psicológicas.",
+      "scrollHint": "Desliza para descender",
+      "visionChip": "Bajo la línea de flotación",
+      "visionTitle": "Lo que recuerdas\nes solo la punta\ndel archivo.",
+      "visionBody": "Casi toda la historia está bajo la línea de flotación.\nDesliza para ver hasta dónde llega el archivo.",
+      "stationChip": "Nivel {level} / 5 · {count, plural, one {# expediente} other {# expedientes}}",
+      "levelNames": {
+        "1": "Superficie",
+        "2": "Aguas someras",
+        "3": "Aguas medias",
+        "4": "Profundidad",
+        "5": "Abismo"
+      },
+      "lead": {
+        "1": "Operaciones que llegaron a la prensa, a las comisiones de investigación y a los libros de historia. Documentadas y desclasificadas, y aun así es fácil olvidar hasta dónde llegaron.",
+        "2": "Constan en los archivos, pero casi nadie las recuerda. Campañas que dejaron un rastro documental que pocos han leído.",
+        "3": "Lo que sabemos salió de lado: filtraciones, denunciantes, desclasificaciones parciales. El contorno está confirmado; el cuadro completo, no.",
+        "4": "Acusaciones creíbles con pruebas escasas. Las han publicado fuentes serias y nunca se han reconocido oficialmente.",
+        "5": "Donde se acaban los documentos y empieza la teoría. Léelas con las fuentes abiertas."
+      },
+      "dotLabel": "{title} — {level}",
+      "endChip": "✕ Fin del descenso",
+      "endTitle": "Cinco niveles de evidencia. {count} expedientes en el archivo.",
+      "cardTitle": "Expedientes en el archivo",
+      "cardUnit": "EXPED.",
+      "cardNote": "Psyopedia · {count, plural, one {# fuente} other {# fuentes}}",
+      "levelRow": "{name} — {classification}",
+      "archiveChip": "El archivo",
+      "archiveTitle": "Empieza por donde hay pruebas",
+      "archiveBody": "Cada operación de Psyopedia lleva sus fuentes, su época y su nivel de evidencia, para que distingas lo documentado de lo que solo se alega.",
+      "card1Label": "[Niveles 1–2 · {count} expedientes]",
+      "card1Title": "Operaciones\ndocumentadas",
+      "card1Body": "Archivos desclasificados, comisiones y sentencias: la parte del iceberg que nadie discute.",
+      "card2Label": "[Nivel 3 · {count} expedientes]",
+      "card2Title": "Filtradas y\nverificadas a medias",
+      "card2Body": "Filtraciones, denunciantes y desclasificaciones parciales: el contorno está confirmado, faltan páginas.",
+      "card3Label": "[Niveles 4–5 · {count} expedientes]",
+      "card3Title": "Alegadas y\nsin confirmar",
+      "card3Body": "Fuentes serias, ningún reconocimiento oficial. Léelas con las fuentes abiertas.",
+      "stats": {
+        "files": "Expedientes",
+        "sources": "Fuentes citadas",
+        "actors": "Actores",
+        "eras": "Épocas"
+      }
+    }
   },
   "enums": {
     "era": {

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { ICEBERG_LEVELS } from './constants'
 import { useIcebergStore } from './useIcebergStore'
-import type { IcebergOperation } from './OperationDot'
+import type { IcebergOperation } from './types'
 
 // Tiempo que se mantiene la ficha anterior al salir de un punto: evita que el
 // panel parpadee al pasar el ratón entre dos puntos contiguos.
@@ -59,7 +59,9 @@ export default function ClassifiedPanel({ operations }: { operations: IcebergOpe
 
   return (
     <div
-      className="absolute bottom-24 right-6 w-80 md:right-12 pointer-events-none transition-all duration-300 ease-out motion-reduce:transition-none"
+      // Escritorio: abajo a la izquierda (los dots ocupan la derecha y el raíl el
+      // borde). Móvil: hoja inferior a todo el ancho.
+      className="absolute bottom-3 left-3 right-3 z-20 max-h-[46vh] overflow-hidden pointer-events-none transition-all duration-300 ease-out motion-reduce:transition-none md:bottom-24 md:left-12 md:right-auto md:w-80 md:max-h-none"
       style={{
         opacity: visible ? 1 : 0,
         transform: visible ? 'translateY(0)' : 'translateY(10px)',

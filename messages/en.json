@@ -85,7 +85,60 @@
       "in": "Zoom in",
       "out": "Zoom out"
     },
-    "goToLevel": "Go to level {level}"
+    "goToLevel": "Go to level {level}",
+    "descent": {
+      "heroChip": "{count} files · 5 levels",
+      "headline": "The Psyop Iceberg",
+      "hudFiles": "FILES",
+      "hudAccess": "ACCESS",
+      "hudPublic": "PUBLIC",
+      "hudLevel": "Level 1 / 5",
+      "caption": "From the well-known\nto the deep conspiracy:\nfive levels of psychological operations.",
+      "scrollHint": "Scroll to descend",
+      "visionChip": "Below the waterline",
+      "visionTitle": "What you remember\nis only the tip\nof the record.",
+      "visionBody": "Most of the story sits below the waterline.\nScroll down to see how deep the record goes.",
+      "stationChip": "Level {level} / 5 · {count, plural, one {# file} other {# files}}",
+      "levelNames": {
+        "1": "Surface",
+        "2": "Shallow",
+        "3": "Midwater",
+        "4": "Deep",
+        "5": "Abyss"
+      },
+      "lead": {
+        "1": "Operations that reached the press, the hearings and the history books. Documented and declassified — and still easy to forget how far they went.",
+        "2": "On the record, rarely remembered. Campaigns that left a paper trail few people ever read.",
+        "3": "What we know came out sideways: leaks, whistleblowers, partial releases. The outline is confirmed; the full picture is not.",
+        "4": "Credible claims, thin evidence. Reported by serious sources and never officially acknowledged.",
+        "5": "Where the documents run out and theory takes over. Read these with the sources open."
+      },
+      "dotLabel": "{title} — {level}",
+      "endChip": "✕ End of the descent",
+      "endTitle": "Five levels of evidence. {count} files on record.",
+      "cardTitle": "Files on record",
+      "cardUnit": "FILES",
+      "cardNote": "Psyopedia · {count, plural, one {# source} other {# sources}}",
+      "levelRow": "{name} — {classification}",
+      "archiveChip": "The archive",
+      "archiveTitle": "Start where the evidence is",
+      "archiveBody": "Every operation in Psyopedia carries its sources, its era and its level of evidence — so you can tell what is documented from what is only alleged.",
+      "card1Label": "[Levels 1–2 · {count} files]",
+      "card1Title": "Documented\noperations",
+      "card1Body": "Declassified records, hearings and court cases: the part of the iceberg nobody disputes.",
+      "card2Label": "[Level 3 · {count} files]",
+      "card2Title": "Leaked & partially\nverified",
+      "card2Body": "Leaks, whistleblowers and partial releases: confirmed in outline, still missing pages.",
+      "card3Label": "[Levels 4–5 · {count} files]",
+      "card3Title": "Alleged &\nunconfirmed",
+      "card3Body": "Serious sources, no official acknowledgement. Read them with the sources open.",
+      "stats": {
+        "files": "Files",
+        "sources": "Sources cited",
+        "actors": "Actors",
+        "eras": "Eras"
+      }
+    }
   },
   "enums": {
     "era": {

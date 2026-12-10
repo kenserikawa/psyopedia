@@ -9,21 +9,8 @@ import { ICEBERG_LEVELS } from './constants'
 import { registerLabel, unregisterLabel, type LabelEntry } from './labelRegistry'
 import { useIcebergStore } from './useIcebergStore'
 
-export interface IcebergOperation {
-  id: string
-  title: string
-  excerpt: string
-  era: string
-  status: string
-  slug: string
-  icebergLevel: number
-  // Ficha ampliada del panel de hover. Opcionales: IcebergScene monta el mismo
-  // tipo con el conjunto mínimo de campos.
-  types?: string[]
-  outcome?: string
-  actors?: string[]
-  sourceCount?: number
-}
+import type { IcebergOperation } from './types'
+export type { IcebergOperation }
 
 interface OperationDotProps {
   operation: IcebergOperation

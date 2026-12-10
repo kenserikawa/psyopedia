@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getIcebergData } from "@/lib/content";
-import { ogImageUrl, pageUrl } from "@/lib/site";
+import { preload } from "react-dom";
+import { getDistinctActors, getIcebergData } from "@/lib/content";
+import { asset, ogImageUrl, pageUrl } from "@/lib/site";
 import IcebergJourneyWrapper from "@/components/iceberg/IcebergJourneyWrapper";
+import ArchivePanel from "@/components/iceberg/descent/ArchivePanel";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -30,7 +32,11 @@ export default async function IcebergPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const operations = getIcebergData().map((op) => ({
+  // El still del hero es el LCP: que empiece a bajar antes que el JS del descenso.
+  preload(asset("/iceberg/hero.webp"), { as: "image", fetchPriority: "high" });
+
+  const data = getIcebergData();
+  const operations = data.map((op) => ({
     id: op.id,
     title: locale === "es" ? op.titleEs : op.title,
     excerpt: locale === "es" ? op.excerptEs : op.excerpt,
@@ -44,5 +50,18 @@ export default async function IcebergPage({ params }: Props) {
     sourceCount: op.sourceCount,
   }));
 
-  return <IcebergJourneyWrapper operations={operations} locale={locale} />;
+  const stats = {
+    byLevel: [1, 2, 3, 4, 5].map((n) => data.filter((op) => op.icebergLevel === n).length),
+    total: data.length,
+    sources: data.reduce((sum, op) => sum + op.sourceCount, 0),
+    actors: getDistinctActors().length,
+    eras: new Set(data.map((op) => op.era)).size,
+  };
+
+  return (
+    <>
+      <IcebergJourneyWrapper operations={operations} locale={locale} />
+      <ArchivePanel locale={locale} stats={stats} />
+    </>
+  );
 }

@@ -1,11 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { IcebergOperation } from "./OperationDot";
+import type { IcebergOperation } from "./types";
 
-const IcebergJourney = dynamic(() => import("./IcebergJourney"), {
+// Solo cliente: el descenso mide el viewport y cachea el vídeo en memoria. El
+// hueco reserva la altura real (1200vh) para que el panel del archivo, que
+// viene del servidor justo debajo, no salte al hidratar.
+const DescentJourney = dynamic(() => import("./descent/DescentJourney"), {
   ssr: false,
-  loading: () => <div className="h-screen" />,
+  loading: () => <div style={{ height: "1200vh", background: "#b6d5e8" }} />,
 });
 
 interface Props {
@@ -14,5 +17,5 @@ interface Props {
 }
 
 export default function IcebergJourneyWrapper({ operations, locale }: Props) {
-  return <IcebergJourney operations={operations} locale={locale} />;
+  return <DescentJourney operations={operations} locale={locale} />;
 }

@@ -8,6 +8,7 @@
 export const ICEBERG_LEVELS = [
   {
     level: 1,
+    dotColor: "#1a5a80",
     name: "Surface",
     subtitle: "Well-Known & Declassified",
     cameraElevation: 22,
@@ -22,6 +23,7 @@ export const ICEBERG_LEVELS = [
   },
   {
     level: 2,
+    dotColor: "#3578a0",
     name: "Shallow",
     subtitle: "Known but Underappreciated",
     cameraElevation: 12,
@@ -36,6 +38,7 @@ export const ICEBERG_LEVELS = [
   },
   {
     level: 3,
+    dotColor: "#5098c0",
     name: "Midwater",
     subtitle: "Leaked & Partially Verified",
     cameraElevation: 9,
@@ -50,6 +53,7 @@ export const ICEBERG_LEVELS = [
   },
   {
     level: 4,
+    dotColor: "#7ab8de",
     name: "Deep",
     subtitle: "Alleged & Unconfirmed",
     cameraElevation: 8,
@@ -64,6 +68,7 @@ export const ICEBERG_LEVELS = [
   },
   {
     level: 5,
+    dotColor: "#a8d4f0",
     name: "Abyss",
     subtitle: "Deep Conspiracy",
     cameraElevation: 8,

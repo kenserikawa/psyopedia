@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { ICEBERG_LEVELS } from "./constants";
 import { useIcebergStore } from "./useIcebergStore";
-import ZoomControls from "./ZoomControls";
 
 interface ScrollDepthIndicatorProps {
   reducedMotion?: boolean;
@@ -12,7 +11,7 @@ interface ScrollDepthIndicatorProps {
   onSelectLevel?: (level: number) => void;
 }
 
-export default function ScrollDepthIndicator({ reducedMotion = false, onSelectLevel }: ScrollDepthIndicatorProps) {
+export default function ScrollDepthIndicator({ onSelectLevel }: ScrollDepthIndicatorProps) {
   const t = useTranslations("iceberg");
   const fillRef = useRef<HTMLDivElement>(null);
   const depthRef = useRef<HTMLSpanElement>(null);
@@ -89,7 +88,6 @@ export default function ScrollDepthIndicator({ reducedMotion = false, onSelectLe
         DEPTH 0%
       </span>
 
-      <ZoomControls reducedMotion={reducedMotion} />
     </div>
   );
 }
