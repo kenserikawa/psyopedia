@@ -31,6 +31,7 @@ import {
   profileMinDist,
   profileRegion,
   rowExtent,
+  splashAt,
   toScreen,
   viewAt,
   worldToImage,
@@ -426,6 +427,12 @@ export default function DescentJourney({ operations, locale }: Props) {
         el.dataset.ready = "1";
       });
       rendererRef.current?.resize();
+      // Dónde acaba el texto de la visión: el minimapa pone «Estás aquí» por debajo
+      // si a su altura lo pisaría (móviles bajos). La caja no se mueve en vertical.
+      stage.style.setProperty(
+        "--copy-bottom",
+        `${Math.round(vision.getBoundingClientRect().bottom - stage.getBoundingClientRect().top)}px`,
+      );
 
       // Final: cada fila a la altura de su franja en la vista general de salida.
       const end = viewAt(PROFILE, 1, vp);
@@ -777,11 +784,9 @@ export default function DescentJourney({ operations, locale }: Props) {
       });
       setVis(feats, anyRow);
 
-      // Cruce de la línea de flotación: en el perfil, cuando el centro del encuadre cruza la lámina.
+      // Cruce de la línea de flotación: en el perfil, al bajar de la superficie entre dos estaciones.
       const waterIy = view ? worldToImage(PROFILE, 0, view.cy)[1] : 0;
-      const w = view
-        ? seg(waterIy, PROFILE.waterline - 0.6 * PROFILE.k, PROFILE.waterline + 0.6 * PROFILE.k)
-        : seg(vt, C.waterlineVt - 0.012, C.waterlineVt + 0.012);
+      const w = view ? splashAt(PROFILE, sp, vp) : seg(vt, C.waterlineVt - 0.012, C.waterlineVt + 0.012);
       splash.style.transform = `translateY(${(1 - w) * 140 - 20}%)`;
       splash.style.opacity = String(Math.sin(Math.PI * w) * 0.55);
       setVis(splash, !rm && w > 0 && w < 1);

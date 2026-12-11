@@ -228,13 +228,23 @@ export function overviewView(cal: ProfileCalibration, vp: Viewport, place: "cent
   return fitBox(cal, vp, [x0, y0 - OVERVIEW_SKY * cal.k, x1, y1], area, cal.k / 2);
 }
 
-/** Claves de la cámara: [p0, p1, encuadre]. Entre ellas, la cámara viaja. */
-function cameraKeys(cal: ProfileCalibration, vp: Viewport): [number, number, View][] {
-  return [
+type CameraKey = readonly [number, number, Readonly<View>];
+let keysMemo: { cal: ProfileCalibration; w: number; h: number; keys: readonly CameraKey[] } | null = null;
+
+/**
+ * Claves de la cámara: [p0, p1, encuadre]. Entre ellas, la cámara viaja. Se piden
+ * en cada frame (cámara, salpicadura y minimapa): se guardan las del último
+ * escenario, congeladas porque `viewAt` devuelve los encuadres de las mesetas tal cual.
+ */
+function cameraKeys(cal: ProfileCalibration, vp: Viewport): readonly CameraKey[] {
+  if (keysMemo && keysMemo.cal === cal && keysMemo.w === vp.w && keysMemo.h === vp.h) return keysMemo.keys;
+  const keys: CameraKey[] = [
     [0, 0.05, overviewView(cal, vp, "center")],
-    ...STATIONS.map(([p0, p1], i): [number, number, View] => [p0, p1, stationView(cal, i + 1, vp)]),
+    ...STATIONS.map(([p0, p1], i): CameraKey => [p0, p1, stationView(cal, i + 1, vp)]),
     [0.92, 1, overviewView(cal, vp, "right")],
-  ];
+  ].map(([p0, p1, view]) => Object.freeze([p0, p1, Object.freeze({ ...(view as View) })] as const) as CameraKey);
+  keysMemo = { cal, w: vp.w, h: vp.h, keys };
+  return keys;
 }
 
 /**
@@ -262,6 +272,32 @@ export function viewAt(cal: ProfileCalibration, sp: number, vp: Viewport, reduce
     }
   }
   return keys[keys.length - 1][2];
+}
+
+/**
+ * Fase de la salpicadura: 0 antes del cruce, 1 después, y entre medias solo
+ * mientras el centro del encuadre baja de la superficie al agua en un tramo
+ * entre estaciones. La ventana de ±0,6 unidades se recorta a ese tramo: una
+ * meseta junto a la lámina no deja la salpicadura a medias, y el zoom desde
+ * la vista general (que no es una inmersión) no la dispara.
+ */
+export function splashAt(cal: ProfileCalibration, sp: number, vp: Viewport): number {
+  const keys = cameraKeys(cal, vp);
+  const iy = (view: Readonly<View>) => worldToImage(cal, 0, view.cy)[1];
+  const half = 0.6 * cal.k;
+  for (let i = 2; i < keys.length - 1; i++) {
+    const [, a1, from] = keys[i - 1];
+    const [p0, , to] = keys[i];
+    const y0 = iy(from);
+    const y1 = iy(to);
+    if (!(y0 < cal.waterline && cal.waterline <= y1)) continue;
+    if (sp <= a1) return 0;
+    if (sp >= p0) return 1;
+    // El centro viaja como en viewAt: en línea, con la misma curva.
+    const y = lerp(y0, y1, ease(seg(sp, a1, p0)));
+    return seg(y, Math.max(cal.waterline - half, y0), Math.min(cal.waterline + half, y1));
+  }
+  return 0;
 }
 
 /** La pantalla [0, w]×[0, h] en px de imagen: el recuadro «estás aquí» del minimapa. */

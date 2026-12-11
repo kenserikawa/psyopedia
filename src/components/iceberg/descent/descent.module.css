@@ -1274,6 +1274,16 @@
   padding-left: 0;
 }
 
+/* Sin caja, sin sangría ni flecha: el foco necesita su propio anillo. Dos tonos
+   (claro dentro, glint-deep fuera) para leerse sobre el cielo y sobre el agua;
+   con outline, que el modo de colores forzados sí pinta. */
+.descent[data-mode="profile"] .feats:not([data-stacked]) .feat:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--glint-deep);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--glint);
+}
+
 .descent[data-mode="profile"] .feats:not([data-stacked]) .featFull {
   display: none;
 }
