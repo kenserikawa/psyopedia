@@ -44,6 +44,9 @@ import {
   waterlineVt,
   withSeed,
 } from "./path";
+import { DEFAULT_ROTATION, OVERVIEW_W, PROFILE_K, ZONE_BOUNDS, deformGeometry, deformY, stripHeight } from "./profile";
+import { backgroundStops, worldToImage } from "../../src/lib/iceberg-profile";
+import { placeDots } from "../../src/lib/iceberg-descent";
 
 const params = new URLSearchParams(location.search);
 const SEED = Number(params.get("seed") ?? 12);
@@ -190,7 +193,8 @@ function WaterDome() {
  */
 const deepTint = new THREE.Color("#4f9fe8");
 
-function IceFacets({ geometry }: { geometry: THREE.BufferGeometry }) {
+/** `fog={false}`: en el perfil (ortográfica) la distancia a la cámara no significa profundidad. */
+function IceFacets({ geometry, fog = true }: { geometry: THREE.BufferGeometry; fog?: boolean }) {
   const sample = useRef(sampleLevels(0));
   const material = useMemo(
     () =>
@@ -233,7 +237,7 @@ function IceFacets({ geometry }: { geometry: THREE.BufferGeometry }) {
     const s = sampleLevels(p, sample.current);
     // eslint-disable-next-line react-hooks/immutability -- uniforms de Three.js: mutación por frame, como en ProceduralIceberg
     material.uniforms.uIntensity.value = 0.07 + 0.2 * submergedAt(p) * (1 - 0.55 * p);
-    material.uniforms.uFog.value = s.fogDensity;
+    material.uniforms.uFog.value = fog ? s.fogDensity : 0;
     // En el fondo la poca luz que queda es azul: sin esto el hielo se agrisa.
     material.uniforms.uColor.value.set("#bfe6ff").lerp(deepTint, p);
   });
@@ -712,6 +716,399 @@ async function filmFloes(get: () => RootState) {
   return { fl1: crop(0, SHEET_W / 2), fl3: crop(SHEET_W / 2, SHEET_W) };
 }
 
+/* ─── Perfil (móvil en vertical) ───────────────────────────────────────── */
+
+/**
+ * Filas de más por arriba y por abajo de cada tira: la transmisión y el
+ * desenfoque de la máscara leen fuera del encuadre, y sin margen el borde de
+ * cada tira saldría distinto del de la siguiente.
+ */
+const STRIP_MARGIN = 48;
+/** Aspectos del hielo: el del aire por encima de la lámina y el del agua por debajo. */
+const LOOK_AIR = 0;
+const LOOK_WATER = 0.25;
+
+interface ProfileOptions {
+  widen: number;
+  squash: number;
+  rotation: number;
+  /** Gris del `multiply` de profundidad en el fondo (1 = sin oscurecer). */
+  deep: number;
+  /** Operaciones por nivel, para colocar dots en las vistas previas. */
+  counts: number[];
+}
+
+/** Caja en mundo de la geometría girada `rotation` y colocada como en la escena. */
+function profileFrame(geometry: THREE.BufferGeometry, rotation: number, k: number) {
+  const pos = geometry.attributes.position;
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
+  let maxX = 0;
+  let maxY = -Infinity;
+  let minY = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) * cos + pos.getZ(i) * sin;
+    const y = pos.getY(i) * ICEBERG_SCALE + ICEBERG_ORIGIN_Y;
+    maxX = Math.max(maxX, Math.abs(x * ICEBERG_SCALE));
+    maxY = Math.max(maxY, y);
+    minY = Math.min(minY, y);
+  }
+  const width = Math.round(2 * (maxX + 0.5) * k);
+  const worldTop = Number((maxY + 0.6).toFixed(4));
+  const height = Math.round((worldTop - (minY - 0.9)) * k);
+  return { width, height, worldTop, worldLeft: -width / 2 / k, iceTop: maxY, iceBottom: minY };
+}
+
+function ProfileStage({
+  geometry,
+  rotation,
+  onReady,
+}: {
+  geometry: THREE.BufferGeometry;
+  rotation: number;
+  onReady: (rig: Rig) => void;
+}) {
+  const get = useThree((s) => s.get);
+  const ice = useRef<THREE.Group>(null);
+  const mask = useRef<THREE.Mesh>(null);
+  useEffect(() => {
+    mask.current!.layers.set(MASK_LAYER);
+    // DepthAtmosphere (hijo) ya ha puesto su niebla: en ortográfica sobra.
+    get().scene.fog = null;
+    onReady({ get, ice: ice.current!, mask: mask.current! });
+  }, [get, onReady]);
+  return (
+    <>
+      <DepthAtmosphere />
+      <group ref={ice} rotation={[0, rotation, 0]}>
+        <ProceduralIceberg geometry={geometry} />
+        <IceFacets geometry={geometry} fog={false} />
+        <mesh
+          ref={mask}
+          geometry={geometry}
+          material={maskFull}
+          position={[0, ICEBERG_ORIGIN_Y, 0]}
+          scale={ICEBERG_SCALE}
+        />
+      </group>
+    </>
+  );
+}
+
+/** Extremos x de la silueta en una fila (px de imagen), o null si la fila no la corta. */
+function outlineRow(outline: readonly Pt[], iy: number): [number, number] | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < outline.length; i++) {
+    const [x0, y0] = outline[i];
+    const [x1, y1] = outline[(i + 1) % outline.length];
+    if ((y0 <= iy && y1 > iy) || (y1 <= iy && y0 > iy)) {
+      const x = x0 + ((iy - y0) / (y1 - y0)) * (x1 - x0);
+      lo = Math.min(lo, x);
+      hi = Math.max(hi, x);
+    }
+  }
+  return lo <= hi ? [lo, hi] : null;
+}
+
+type Cal = ReturnType<typeof profileFrame> & {
+  k: number;
+  stripH: number;
+  waterline: number;
+  bands: [number, number][];
+  strips: { file: string; top: number; height: number }[];
+};
+
+/**
+ * Pinta un encuadre del perfil como lo hará la web: el fondo en degradado, el
+ * hielo y la línea de flotación. `view` es el centro en mundo y px CSS por unidad.
+ */
+function drawProfileView(
+  ctx: CanvasRenderingContext2D,
+  cal: Cal,
+  strips: HTMLCanvasElement[],
+  view: { cx: number; cy: number; scale: number },
+  w: number,
+  h: number,
+) {
+  const s = view.scale;
+  const sy = (iy: number) => h / 2 - (cal.worldTop - iy / cal.k - view.cy) * s;
+  const sx = (ix: number) => w / 2 + (cal.worldLeft + ix / cal.k - view.cx) * s;
+  const grad = ctx.createLinearGradient(0, sy(0), 0, sy(cal.height));
+  for (const [iy, color] of backgroundStops(cal)) grad.addColorStop(iy / cal.height, color);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingQuality = "high";
+  cal.strips.forEach((strip, i) => {
+    ctx.drawImage(strips[i], 0, 0, cal.width, strip.height, sx(0), sy(strip.top), (cal.width / cal.k) * s, (strip.height / cal.k) * s);
+  });
+  ctx.fillStyle = "rgba(255,255,255,.55)";
+  ctx.fillRect(0, Math.round(sy(cal.waterline)), w, 1);
+  return { sx, sy };
+}
+
+async function filmProfile(rig: Rig, cal: Cal, opts: ProfileOptions) {
+  const { gl, scene } = rig.get();
+  const camera = rig.get().camera as THREE.OrthographicCamera;
+  const { k, width, height, waterline } = cal;
+  const canvasH = cal.stripH + 2 * STRIP_MARGIN;
+  const size = gl.getDrawingBufferSize(new THREE.Vector2());
+  await log(`perfil · imagen ${width}×${height} · ${cal.strips.length} tiras · lienzo ${size.x}×${size.y}`);
+  if (size.x !== width || size.y !== canvasH) throw new Error(`el lienzo mide ${size.x}×${size.y} y no ${width}×${canvasH}`);
+
+  camera.position.set(0, 0, 12);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+
+  /** Encuadra la tira i (con su margen) y pone de fondo el degradado de esas filas. */
+  let background: THREE.CanvasTexture | null = null;
+  const frameStrip = (i: number) => {
+    const r0 = cal.strips[i].top - STRIP_MARGIN;
+    camera.left = cal.worldLeft;
+    camera.right = cal.worldLeft + width / k;
+    camera.top = cal.worldTop - r0 / k;
+    camera.bottom = cal.worldTop - (r0 + canvasH) / k;
+    camera.updateProjectionMatrix();
+    const bg = canvas2d(4, canvasH);
+    const grad = bg.ctx.createLinearGradient(0, -r0, 0, height - r0);
+    for (const [iy, color] of backgroundStops(cal)) grad.addColorStop(iy / height, color);
+    bg.ctx.fillStyle = grad;
+    bg.ctx.fillRect(0, 0, 4, canvasH);
+    background?.dispose();
+    background = new THREE.CanvasTexture(bg.c);
+    background.colorSpace = THREE.SRGBColorSpace;
+    scene.background = background;
+  };
+
+  // Tiempo fijo: con delta 0 las cáusticas y la distorsión no cambian entre tiras.
+  let time = 0;
+  const setLook = (progress: number) => {
+    useIcebergStore.setState({ scrollProgress: progress });
+    for (let n = 0; n < 3; n++) rig.get().advance(++time);
+  };
+
+  const out = cal.strips.map((s) => canvas2d(width, s.height));
+  for (const [look, above] of [
+    [LOOK_AIR, true],
+    [LOOK_WATER, false],
+  ] as const) {
+    setLook(look);
+    for (let i = 0; i < cal.strips.length; i++) {
+      const { top, height: sh } = cal.strips[i];
+      const y0 = above ? 0 : Math.max(0, waterline - top);
+      const y1 = above ? Math.min(sh, waterline - top) : sh;
+      if (y1 <= y0) continue;
+      frameStrip(i);
+      rig.get().advance(time);
+      out[i].ctx.drawImage(gl.domElement, 0, STRIP_MARGIN + y0, width, y1 - y0, 0, y0, width, y1 - y0);
+    }
+    await log(`perfil · aspecto ${above ? "aire" : "agua"} filmado`);
+  }
+
+  // Profundidad: multiply continuo desde la lámina (1) hasta el fondo (`deep`).
+  const deep = Math.round(opts.deep * 255);
+  for (let i = 0; i < cal.strips.length; i++) {
+    const { top, height: sh } = cal.strips[i];
+    const y0 = Math.max(0, waterline - top);
+    if (y0 >= sh) continue;
+    const { ctx } = out[i];
+    const grad = ctx.createLinearGradient(0, waterline - top, 0, height - top);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(1, `rgb(${deep},${deep},${Math.min(255, Math.round(deep * 1.12))})`);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, y0, width, sh - y0);
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  // Alfa (máscara desenfocada 1 px) y silueta (máscara cruda, una fila de cada 4).
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  for (let i = 0; i < cal.strips.length; i++) {
+    const { top, height: sh } = cal.strips[i];
+    frameStrip(i);
+    renderMask(rig, maskFull);
+    const raw = canvas2d(width, canvasH);
+    raw.ctx.drawImage(gl.domElement, 0, 0);
+    const rawData = raw.ctx.getImageData(0, STRIP_MARGIN, width, sh).data;
+    const soft = canvas2d(width, canvasH);
+    soft.ctx.filter = "blur(1px)";
+    soft.ctx.drawImage(gl.domElement, 0, 0);
+    const a = soft.ctx.getImageData(0, STRIP_MARGIN, width, sh).data;
+    const img = out[i].ctx.getImageData(0, 0, width, sh);
+    for (let p = 0; p < img.data.length; p += 4) img.data[p + 3] = a[p];
+    out[i].ctx.putImageData(img, 0, 0);
+    for (let y = (4 - (top % 4)) % 4; y < sh; y += 4) {
+      let xl = -1;
+      let xr = -1;
+      for (let x = 0; x < width; x++) {
+        if (rawData[(y * width + x) * 4] > 127) {
+          if (xl < 0) xl = x;
+          xr = x;
+        }
+      }
+      if (xl >= 0) {
+        left.push([xl, top + y]);
+        right.push([xr + 1, top + y]);
+      }
+    }
+  }
+  scene.background = null;
+  (background as THREE.CanvasTexture | null)?.dispose();
+  const outline = simplify([...left, ...right.reverse()], 2).map(([x, y]) => [Math.round(x), Math.round(y)] as Pt);
+  await log(`perfil · silueta de ${outline.length} puntos · hielo de la fila ${left[0]?.[1]} a la ${left.at(-1)?.[1]}`);
+
+  // Vista general, con su propio tope (≤ 80 KB).
+  const ovH = Math.round((height * OVERVIEW_W) / width);
+  const ov = canvas2d(OVERVIEW_W, ovH);
+  ov.ctx.imageSmoothingQuality = "high";
+  cal.strips.forEach((s, i) =>
+    ov.ctx.drawImage(out[i].c, 0, (s.top * OVERVIEW_W) / width, OVERVIEW_W, (s.height * OVERVIEW_W) / width),
+  );
+  let ovBlob = await toBlob(ov.c, "image/webp", 0.86);
+  for (let q = 0.82; ovBlob.size > 80e3 && q >= 0.3; q -= 0.04) ovBlob = await toBlob(ov.c, "image/webp", q);
+  await save("profile/profile-overview.webp", ovBlob);
+
+  // Tiras: bajando calidad hasta que todo el perfil quepa en 1 MB.
+  let quality = 0.86;
+  let blobs: Blob[] = [];
+  for (;;) {
+    blobs = await Promise.all(out.map((o) => toBlob(o.c, "image/webp", quality)));
+    const total = blobs.reduce((sum, b) => sum + b.size, ovBlob.size);
+    await log(`perfil · tiras a calidad ${quality.toFixed(2)} → ${(total / 1e3).toFixed(0)} KB con la vista general`);
+    if (total <= 1e6 || quality <= 0.5) break;
+    quality = Number((quality - 0.04).toFixed(2));
+  }
+  for (let i = 0; i < blobs.length; i++) await save(`profile/${cal.strips[i].file}`, blobs[i]);
+
+  const calibration = {
+    seed: SEED,
+    rotation: Number(opts.rotation.toFixed(4)),
+    widen: opts.widen,
+    squash: opts.squash,
+    k,
+    worldLeft: cal.worldLeft,
+    worldTop: cal.worldTop,
+    width,
+    height,
+    strips: cal.strips,
+    overview: { file: "profile-overview.webp", width: OVERVIEW_W, height: ovH },
+    waterline,
+    bands: cal.bands,
+    outline,
+  };
+  await save("profile-calibration.json", JSON.stringify(calibration));
+
+  await profilePreviews(cal, out.map((o) => o.c), outline, opts);
+}
+
+/** Vistas previas del hito de control, a 2× de un 390×844. */
+async function profilePreviews(cal: Cal, strips: HTMLCanvasElement[], outline: Pt[], opts: ProfileOptions) {
+  const W = 390;
+  const H = 844;
+  const DPR = 2;
+  const ys = outline.map(([, y]) => y);
+  const xs = outline.map(([x]) => x);
+  const toWorldX = (ix: number) => cal.worldLeft + ix / cal.k;
+  const toWorldY = (iy: number) => cal.worldTop - iy / cal.k;
+  const shot = async (name: string, view: { cx: number; cy: number; scale: number }, extra?: (ctx: CanvasRenderingContext2D, m: ReturnType<typeof drawProfileView>) => void) => {
+    const { c, ctx } = canvas2d(W * DPR, H * DPR);
+    ctx.scale(DPR, DPR);
+    const m = drawProfileView(ctx, cal, strips, view, W, H);
+    extra?.(ctx, m);
+    await save(`preview/${name}.jpg`, await toBlob(c, "image/jpeg", 0.88));
+  };
+
+  // Vista general: el iceberg entero entre 0,27 H y 0,86 H, con las cinco zonas marcadas.
+  const iceTop = toWorldY(Math.min(...ys));
+  const iceBottom = toWorldY(Math.max(...ys));
+  const iceL = toWorldX(Math.min(...xs));
+  const iceR = toWorldX(Math.max(...xs));
+  const heroScale = Math.min((0.59 * H) / (iceTop - iceBottom), (W - 96) / (iceR - iceL));
+  const heroView = {
+    cx: (iceL + iceR) / 2 - ((24 + (W - 72)) / 2 - W / 2) / heroScale,
+    cy: (iceTop + iceBottom) / 2 + (0.565 * H - H / 2) / heroScale,
+    scale: heroScale,
+  };
+  await shot("profile-hero", heroView, (ctx, { sx, sy }) => {
+    ctx.font = "11px monospace";
+    ctx.fillStyle = "rgba(10,20,30,.85)";
+    ctx.strokeStyle = "rgba(10,20,30,.5)";
+    cal.bands.forEach(([top, bottom], n) => {
+      const mid = (Math.max(top, Math.min(...ys)) + bottom) / 2;
+      const row = outlineRow(outline, mid);
+      const y = sy(mid);
+      const x1 = row ? sx(row[0]) - 6 : W / 2;
+      const light = n >= 2;
+      ctx.fillStyle = light ? "rgba(220,235,245,.9)" : "rgba(10,20,30,.85)";
+      ctx.strokeStyle = light ? "rgba(220,235,245,.5)" : "rgba(10,20,30,.5)";
+      ctx.fillText(`N${n + 1}`, 24, y + 4);
+      ctx.beginPath();
+      ctx.moveTo(48, y + 0.5);
+      ctx.lineTo(x1, y + 0.5);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+  });
+
+  // Estaciones: la zona arriba a 0,49 H y el hielo al 70 % de 334 px, con sus dots.
+  for (let n = 1; n <= 5; n++) {
+    const [top, bottom] = cal.bands[n - 1];
+    const zoneTop = Math.max(top, Math.min(...ys));
+    const row = outlineRow(outline, (zoneTop + bottom) / 2);
+    if (!row) continue;
+    const iceW = (row[1] - row[0]) / cal.k;
+    const frameAt = (scale: number) => ({
+      cx: toWorldX((row[0] + row[1]) / 2) + 20 / scale,
+      cy: toWorldY(zoneTop) - (0.01 * H) / scale,
+      scale,
+    });
+    /** La región de dots en pantalla: el hielo de la zona dentro de la ventana, encogido 14 px. */
+    const regionAt = (view: { cx: number; cy: number; scale: number }) => {
+      const sx = (ix: number) => W / 2 + (toWorldX(ix) - view.cx) * view.scale;
+      const leftSide: Pt[] = [];
+      const rightSide: Pt[] = [];
+      for (let y = 0.49 * H; y <= 0.92 * H; y += 6) {
+        const iy = cal.k * (cal.worldTop - (view.cy - (y - H / 2) / view.scale));
+        if (iy < zoneTop || iy > bottom) continue;
+        const r = outlineRow(outline, iy);
+        if (!r) continue;
+        const xl = Math.max(16, sx(r[0])) + 14;
+        const xr = Math.min(W - 56, sx(r[1])) - 14;
+        if (xr - xl < 40) continue;
+        leftSide.push([xl, y]);
+        rightSide.push([xr, y]);
+      }
+      return [...leftSide, ...rightSide.reverse()];
+    };
+    const ops = Array.from({ length: opts.counts[n - 1] ?? 0 }, (_, i) => ({ id: `op-${i}` }));
+    // El zoom mínimo con el que los dots caben a 46 px, como hará la web (tope k/2).
+    let view = frameAt(Math.min((0.7 * 334) / iceW, cal.k / 2));
+    for (let scale = view.scale; scale <= cal.k / 2; scale *= 1.04) {
+      view = frameAt(scale);
+      if (!placeDots(ops, regionAt(view), 46, `level-${n}`).relaxed) break;
+    }
+    const poly = regionAt(view);
+    const { dots, relaxed } = placeDots(ops, poly, 46, `level-${n}`);
+    const scale = view.scale;
+    await shot(`profile-band-${n}`, view, (ctx) => {
+      // Donde irá el texto de la estación.
+      ctx.fillStyle = "rgba(255,255,255,.08)";
+      ctx.fillRect(0, 0.08 * H, W, 0.4 * H - 0.08 * H);
+      for (const d of dots) {
+        ctx.beginPath();
+        ctx.arc(d.fx, d.fy, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,.92)";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(10,20,30,.6)";
+        ctx.stroke();
+      }
+      void log(`perfil · estación ${n} · escala ${scale.toFixed(1)} px/u · ${dots.length}/${ops.length} dots${relaxed ? " (relajados)" : ""}`);
+    });
+  }
+}
+
 /* ─── Arranque ─────────────────────────────────────────────────────────── */
 
 async function main() {
@@ -768,6 +1165,53 @@ async function main() {
     const crops = await filmFloes(get);
     if (calibration) calibration.floeCrops = crops;
     await log(`témpanos · ${JSON.stringify(crops)}`);
+  }
+
+  if (PHASES.includes("profile")) {
+    const num = (name: string, fallback: number) => (params.get(name) ? Number(params.get(name)) : fallback);
+    const opts: ProfileOptions = {
+      widen: num("widen", 1),
+      squash: num("squash", 1),
+      rotation: num("rotation", DEFAULT_ROTATION),
+      deep: num("deep", 0.25),
+      counts: (params.get("counts") ?? "").split(",").filter(Boolean).map(Number),
+    };
+    const geo = deformGeometry(geometry, opts);
+    const frame = profileFrame(geo, opts.rotation, PROFILE_K);
+    const k = PROFILE_K;
+    const iy = (y: number) => Math.round(worldToImage({ k, ...frame }, 0, y)[1]);
+    const b = ZONE_BOUNDS.map((y) => iy(deformY(y, opts.squash)));
+    const stripH = stripHeight(frame.width);
+    const cal: Cal = {
+      ...frame,
+      k,
+      stripH,
+      waterline: iy(SEA_LEVEL_Y),
+      bands: [[0, b[0]], [b[0], b[1]], [b[1], b[2]], [b[2], b[3]], [b[3], frame.height]],
+      strips: Array.from({ length: Math.ceil(frame.height / stripH) }, (_, i) => ({
+        file: `profile-strip-${i}.webp`,
+        top: i * stripH,
+        height: Math.min(stripH, frame.height - i * stripH),
+      })),
+    };
+    await log(`perfil · widen ${opts.widen} · squash ${opts.squash} · giro ${opts.rotation.toFixed(3)} · hielo y ${frame.iceTop.toFixed(2)} a ${frame.iceBottom.toFixed(2)}`);
+    const rig = await new Promise<Rig>((resolve) =>
+      root.render(
+        <div key="profile" style={{ width: frame.width, height: stripH + 2 * STRIP_MARGIN }}>
+          <Canvas
+            frameloop="never"
+            dpr={1}
+            gl={gl}
+            orthographic
+            camera={{ position: [0, 0, 12], near: 0.1, far: 40, left: -1, right: 1, top: 1, bottom: -1 }}
+          >
+            <ProfileStage geometry={geo} rotation={opts.rotation} onReady={resolve} />
+          </Canvas>
+        </div>,
+      ),
+    );
+    await log(`GPU: ${info(rig.get().gl)}`);
+    await filmProfile(rig, cal, opts);
   }
 
   if (calibration && !ONLY) await save("calibration.json", JSON.stringify(calibration, null, 2));

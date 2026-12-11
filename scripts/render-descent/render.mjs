@@ -5,6 +5,8 @@
  *   npm run render:descent                      # render completo + vídeos + assets + calibración
  *   npm run render:descent -- --frames 0,93,151 # solo esos frames, para revisar encuadres
  *   npm run render:descent -- --seed 5          # otra forma de iceberg
+ *   npm run render:descent -- --phase profile   # solo el perfil del móvil en vertical
+ *     [--widen 1.2] [--squash 0.8] [--rotation 0.1] [--deep 0.25]
  *
  * Empaqueta harness.tsx con esbuild, lo sirve en 127.0.0.1:$PORT (4747 por
  * defecto), lo abre en Chrome headless y recibe por POST los frames, los stills
@@ -35,12 +37,19 @@ const { values: args } = parseArgs({
     "no-encode": { type: "boolean", default: false },
     // Reutiliza los frames de un render anterior: solo codifica y publica.
     "skip-render": { type: "boolean", default: false },
+    // Fase profile: solo para el hito de control, si la aguja no se lee como un iceberg.
+    widen: { type: "string", default: "1" },
+    squash: { type: "string", default: "1" },
+    rotation: { type: "string", default: "" },
+    deep: { type: "string", default: "0.25" },
   },
 });
 
 const OUT = path.resolve(args.out);
 const PORT = Number(args.port);
 const PREVIEW = Boolean(args.frames);
+/** El perfil va aparte: no toca los frames, el vídeo ni la calibración del descenso. */
+const PROFILE = args.phase === "profile";
 const CHROME = process.env.CHROME ?? "google-chrome";
 // Vulkan vía ANGLE da GPU real en headless (Intel/Mesa); sin GPU, Chrome cae a
 // llvmpipe y el render tarda el doble pero sale igual. El arnés registra cuál usa.
@@ -59,6 +68,9 @@ const BUDGET = {
   "floes.webp": 150e3,
   "plate-1.webp": 350e3,
 };
+
+/** Topes del perfil: todo junto, la vista general y los píxeles de cada imagen (Safari en iOS). */
+const PROFILE_BUDGET = { total: 1e6, overview: 80e3, pixels: 4e6 };
 
 async function bundle() {
   const web = path.join(OUT, "web");
@@ -138,7 +150,7 @@ function launchChrome(query) {
       "--hide-scrollbars",
       "--mute-audio",
       `--user-data-dir=${path.join(OUT, "chrome-profile")}`,
-      "--window-size=2400,1350",
+      PROFILE ? "--window-size=2400,1800" : "--window-size=2400,1350",
       ...CHROME_FLAGS,
       `http://127.0.0.1:${PORT}/?${query}`,
     ],
@@ -193,8 +205,59 @@ async function publish() {
   console.log(`  ${path.relative(ROOT, calibration)}`);
 }
 
+/** Operaciones por nivel: las vistas previas del perfil colocan sus dots. */
+async function levelCounts() {
+  const dir = path.join(ROOT, "content/operations");
+  const counts = [0, 0, 0, 0, 0];
+  for (const slug of await fs.readdir(dir)) {
+    const meta = JSON.parse(await fs.readFile(path.join(dir, slug, "meta.json"), "utf8"));
+    counts[meta.icebergLevel - 1]++;
+  }
+  return counts;
+}
+
+/** Comprueba los topes del perfil y lo copia a public/iceberg y a src/lib. */
+async function publishProfile() {
+  const cal = JSON.parse(await fs.readFile(path.join(OUT, "profile-calibration.json"), "utf8"));
+  const images = [
+    { file: cal.overview.file, pixels: cal.overview.width * cal.overview.height },
+    ...cal.strips.map((s) => ({ file: s.file, pixels: cal.width * s.height })),
+  ];
+  let total = 0;
+  const problems = [];
+  for (const { file, pixels } of images) {
+    const { size } = await fs.stat(path.join(OUT, "profile", file));
+    total += size;
+    console.log(`  ${file}  ${(size / 1e3).toFixed(0)} KB · ${(pixels / 1e6).toFixed(2)} Mpx`);
+    if (pixels > PROFILE_BUDGET.pixels) problems.push(`${file} tiene ${(pixels / 1e6).toFixed(2)} Mpx`);
+    if (file === cal.overview.file && size > PROFILE_BUDGET.overview) problems.push(`${file} pesa ${(size / 1e3).toFixed(0)} KB`);
+  }
+  console.log(`  total ${(total / 1e3).toFixed(0)} KB`);
+  if (total > PROFILE_BUDGET.total) problems.push(`el perfil pesa ${(total / 1e3).toFixed(0)} KB`);
+  if (problems.length) throw new Error(`el perfil se pasa de los topes:\n  ${problems.join("\n  ")}`);
+
+  const dest = path.join(ROOT, "public/iceberg");
+  await fs.mkdir(dest, { recursive: true });
+  const keep = new Set(images.map((i) => i.file));
+  for (const file of await fs.readdir(dest)) {
+    if (/^profile-strip-\d+\.webp$/.test(file) && !keep.has(file)) await fs.rm(path.join(dest, file));
+  }
+  for (const { file } of images) await fs.copyFile(path.join(OUT, "profile", file), path.join(dest, file));
+  const json = JSON.stringify(cal, null, 2).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)\s+\]/g, "[$1, $2]");
+  const target = path.join(ROOT, "src/lib/iceberg-profile.calibration.json");
+  await fs.writeFile(target, `${json}\n`);
+  console.log(`  ${path.relative(ROOT, target)}`);
+}
+
 async function main() {
   console.log(`→ salida temporal: ${OUT}`);
+  if (PROFILE) {
+    await film();
+    console.log("→ publicando el perfil");
+    await publishProfile();
+    console.log(`→ listo: revisa ${path.join(OUT, "preview")}`);
+    return;
+  }
   if (!args["skip-render"]) await film();
   if (PREVIEW || args["no-encode"]) {
     console.log(`→ listo: revisa ${path.join(OUT, "preview")} y ${path.join(OUT, "stills")}`);
@@ -209,11 +272,15 @@ async function main() {
 }
 
 async function film() {
-  if (!PREVIEW) await fs.rm(path.join(OUT, "frames"), { recursive: true, force: true });
+  if (!PREVIEW && !PROFILE) await fs.rm(path.join(OUT, "frames"), { recursive: true, force: true });
   const web = await bundle();
   const { server, done } = await serve(web);
   const query = new URLSearchParams({ seed: args.seed, phase: args.phase });
   if (args.frames) query.set("frames", args.frames);
+  if (PROFILE) {
+    for (const name of ["widen", "squash", "rotation", "deep"]) if (args[name]) query.set(name, args[name]);
+    query.set("counts", (await levelCounts()).join(","));
+  }
   console.log(`→ filmando (semilla ${args.seed}${PREVIEW ? `, frames ${args.frames}` : ""})`);
   const { chrome, exited } = launchChrome(query.toString());
   try {
