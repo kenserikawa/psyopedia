@@ -13,11 +13,20 @@
   --glass-dark: rgba(4, 9, 16, 0.45);
   --line-light: rgba(10, 22, 40, 0.15);
   --line-dark: rgba(255, 255, 255, 0.2);
-  --serif: var(--font-sans);
-  /* La mono del resto del sitio (globals.css): IBM Plex Mono. */
+  /* La letra de todo el sitio (globals.css, .report): IBM Plex Mono en mayúsculas. */
   --mono: var(--font-label);
+  /* Alto de la barra del navegador móvil cuando está desplegada. El escenario
+     mide 100vh, que en móvil es el viewport grande (sin barra): lo anclado
+     abajo sube esto para no quedar debajo de ella. 0 en escritorio. */
+  --fold: 0px;
   position: relative;
-  font-family: var(--serif);
+  font-family: var(--mono);
+}
+
+@supports (height: 1svh) {
+  .descent {
+    --fold: calc(100lvh - 100svh);
+  }
 }
 
 .story {
@@ -239,7 +248,7 @@
   padding: 0 9px;
   border-radius: 2px;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -275,7 +284,9 @@
 
 .h1 {
   font-weight: 500;
-  line-height: 0.92;
+  /* Mayúsculas sin descendentes, pero con tildes que suben: a menos de 1 la
+     máscara de .line las cortaría. */
+  line-height: 1;
   letter-spacing: -0.02em;
   margin-top: 18px;
   color: var(--ink);
@@ -370,7 +381,7 @@
 .caption {
   position: absolute;
   left: 34px;
-  bottom: calc(34px + var(--pushed, 0px));
+  bottom: calc(34px + var(--pushed, 0px) + var(--fold));
   padding-left: 16px;
   border-left: 2px solid var(--ink);
   font-family: var(--mono);
@@ -385,7 +396,7 @@
 .hint {
   position: absolute;
   right: 34px;
-  bottom: calc(36px + var(--pushed, 0px));
+  bottom: calc(36px + var(--pushed, 0px) + var(--fold));
   display: flex;
   align-items: center;
   gap: 10px;
@@ -490,8 +501,8 @@
 
 .vision h2 {
   font-weight: 500;
-  font-size: clamp(36px, 4.8vw, 76px);
-  line-height: 1;
+  font-size: clamp(28px, 4.2vw, 64px);
+  line-height: 1.05;
   letter-spacing: -0.02em;
   margin: 18px 0 20px;
   text-shadow:
@@ -500,8 +511,8 @@
 }
 
 .vision p {
-  font-size: 17px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.6;
   white-space: pre-line;
   text-shadow:
     0 0 30px rgba(228, 244, 255, 0.85),
@@ -527,8 +538,8 @@
 
 .station h2 {
   font-weight: 500;
-  font-size: clamp(40px, 4.4vw, 68px);
-  line-height: 0.95;
+  font-size: clamp(36px, 4vw, 60px);
+  line-height: 1;
   letter-spacing: -0.02em;
   margin: 14px 0 6px;
 }
@@ -541,8 +552,8 @@
 }
 
 .lead {
-  font-size: clamp(20px, 1.9vw, 28px);
-  line-height: 1.2;
+  font-size: clamp(16px, 1.35vw, 19px);
+  line-height: 1.5;
   margin-top: 16px;
 }
 
@@ -578,11 +589,11 @@
   outline: none;
 }
 
-/* Zona de toque de 40px sin engordar el punto. */
+/* Zona de toque de 44px sin engordar el punto. */
 .hs::before {
   content: "";
   position: absolute;
-  inset: -11px;
+  inset: -13px;
   border-radius: 50%;
 }
 
@@ -658,13 +669,14 @@
   left: 28px;
   transform: translateY(-50%);
   display: block;
-  font-family: var(--serif);
-  font-size: 15px;
-  line-height: 1.15;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 220px;
+  max-width: 240px;
   padding: 5px 9px;
   border-radius: 3px;
   text-align: left;
@@ -709,8 +721,8 @@
   overflow: hidden;
   font-style: normal;
   font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--sc);
   transition:
@@ -740,18 +752,19 @@
   position: absolute;
   left: 34px;
   top: 13vh;
-  max-width: 420px;
+  max-width: 520px;
   visibility: hidden;
 }
 
 .cred h3 {
   margin-top: 14px;
   font-weight: 500;
-  font-size: clamp(26px, 2.4vw, 36px);
-  line-height: 1.08;
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.15;
   letter-spacing: -0.015em;
   color: #e8f0ff;
   text-shadow: 0 1px 18px rgba(4, 9, 16, 0.8);
+  text-wrap: balance;
 }
 
 .cred .chip {
@@ -775,13 +788,14 @@
 }
 
 .card h4 {
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 500;
+  letter-spacing: 0.06em;
 }
 
 .cardNote {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   opacity: 0.7;
@@ -804,7 +818,7 @@
 
 .big span {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
 }
 
@@ -821,7 +835,7 @@
 
 .chartFoot {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   opacity: 0.7;
   margin-top: 4px;
@@ -895,7 +909,7 @@
   .card {
     left: 34px;
     top: auto;
-    bottom: 9vh;
+    bottom: calc(9vh + var(--fold));
   }
 }
 
@@ -908,9 +922,30 @@
     display: none;
   }
 
+  /* El texto de la estación, a la izquierda de los dots (empiezan hacia el 60 %
+     del ancho). */
+  .station {
+    top: 8vh;
+    width: min(420px, 50vw);
+  }
+
+  .station h2 {
+    font-size: 28px;
+    margin-top: 10px;
+  }
+
+  .lead {
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  .cred h3 {
+    font-size: 20px;
+  }
+
   .feats {
     top: auto;
-    bottom: 5vh;
+    bottom: calc(5vh + var(--fold));
   }
 }
 
@@ -923,20 +958,26 @@
     --rail: 52px;
   }
 
-  .chip {
-    font-size: 11px;
-  }
-
   /* El HUD repite el chip del titular y choca con el pie: fuera en móvil. */
   .hud {
     display: none;
   }
 
+  /* Centrada en lo que se ve, no en el escenario, que sigue bajo la barra. */
   .vision {
     left: 18px;
     right: var(--rail);
+    top: calc(50% - var(--fold) / 2);
     width: auto;
     transform: translateY(-50%);
+  }
+
+  .vision h2 {
+    font-size: clamp(24px, 7vw, 30px);
+  }
+
+  .vision p {
+    font-size: 13px;
   }
 
   .fl1 {
@@ -954,22 +995,23 @@
   }
 
   .heroCopy .h1 {
-    font-size: clamp(40px, 9vw, 72px);
+    font-size: clamp(32px, 9vw, 56px);
   }
 
   .heroCopy .line {
     white-space: normal;
+    text-wrap: balance;
   }
 
   .caption {
     left: 18px;
     right: var(--rail);
-    bottom: calc(76px + var(--pushed, 0px));
+    bottom: calc(76px + var(--pushed, 0px) + var(--fold));
   }
 
   .hint {
     right: 18px;
-    bottom: calc(24px + var(--pushed, 0px));
+    bottom: calc(24px + var(--pushed, 0px) + var(--fold));
   }
 
   .station {
@@ -980,11 +1022,11 @@
   }
 
   .station h2 {
-    font-size: clamp(34px, 10vw, 44px);
+    font-size: clamp(28px, 8vw, 36px);
   }
 
   .lead {
-    font-size: 17px;
+    font-size: 14px;
   }
 
   .cred {
@@ -992,6 +1034,10 @@
     right: var(--rail);
     top: 10vh;
     max-width: none;
+  }
+
+  .cred h3 {
+    font-size: 20px;
   }
 
   /* La tarjeta repite el total del titular y los recuentos de la lista, y no
@@ -1004,7 +1050,7 @@
     left: 18px;
     right: var(--rail);
     top: auto;
-    bottom: 6vh;
+    bottom: calc(24px + var(--fold));
     width: auto;
   }
 

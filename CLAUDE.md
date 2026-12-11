@@ -26,7 +26,7 @@ There is no `npm run start`: the build is plain HTML. Preview it by serving `out
 - **next-intl** for i18n — routing config at `src/i18n/`, messages at `messages/`
 - **Base UI** primitives + Tailwind CSS 4 — `src/components/ui/` (`sheet`, `chip`, `level-mark`, `input`, `checkbox`)
 - **next/og** for OG images, generated at build as real `.png` files
-- **Report typography** — the whole site is set in **IBM Plex Mono**, uppercase (`.report` on `<body>`, `globals.css`), like a declassified file; `caps` / `caption-caps` for interface text. Fonts are loaded once in `src/lib/fonts.ts` (`next/font/google`, variables on `<html>` via `fontVariables`); Plex Mono uses `adjustFontFallback: false` because next/font would otherwise fall back to a size-adjusted Arial. Do not go back to the system mono: each phone renders a different one (SF Mono, Droid Sans Mono with a single weight) and the OG could never match. **EB Garamond** is only used by the iceberg (its page resets `.report`); the OG images use the same IBM Plex Mono in uppercase (TTF downloaded in `src/lib/og.tsx`)
+- **Report typography** — the whole site is set in **IBM Plex Mono**, uppercase (`.report` on `<body>`, `globals.css`), like a declassified file; `caps` / `caption-caps` for interface text. Fonts are loaded once in `src/lib/fonts.ts` (`next/font/google`, variables on `<html>` via `fontVariables`); Plex Mono uses `adjustFontFallback: false` because next/font would otherwise fall back to a size-adjusted Arial. Do not go back to the system mono: each phone renders a different one (SF Mono, Droid Sans Mono with a single weight) and the OG could never match. The iceberg descent uses it too (EB Garamond is gone; `font-sans`, `font-mono` and `font-heading` all point to Plex Mono). The OG images use the same IBM Plex Mono in uppercase (TTF downloaded in `src/lib/og.tsx`)
 
 ### Content
 - `content/tags.json` — tag dictionary `{ "<slug>": { "name", "nameEs" } }`
@@ -43,6 +43,7 @@ The `/[locale]/iceberg` route is a scroll-driven 3D experience built with:
 - **Zustand** store (`useIcebergStore.ts`) tracks activeLevel, scrollProgress, hoveredOperationId
 - Level config (camera positions, fog, colors) defined in `constants.ts`
 - All iceberg components are client-side (`"use client"`)
+- **Mobile** — the stage is `100vh` (the large viewport on phones), so anything anchored to the bottom adds `--fold` (`100lvh - 100svh`, the browser toolbar; 0 on desktop, defined in `descent.module.css`). Touch: first tap on a dot opens the dossier sheet (placed in the half of the screen without the dot), second tap or its link opens the operation; leaving the station closes it
 
 ### Key Patterns
 - **Server components by default** — `"use client"` only for interactive components (site header, catalog browser and filters, mobile nav, share buttons, iceberg 3D)

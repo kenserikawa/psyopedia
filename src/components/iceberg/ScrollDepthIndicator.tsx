@@ -32,7 +32,7 @@ export default function ScrollDepthIndicator({ onSelectLevel }: ScrollDepthIndic
         trackRef.current.style.backgroundColor = activeLevel <= 2 ? "rgba(10,22,40,0.15)" : "rgba(255,255,255,0.15)";
       }
       if (depthRef.current) {
-        depthRef.current.textContent = `DEPTH ${Math.round(scrollProgress * 100)}%`;
+        depthRef.current.textContent = t("depth", { percent: Math.round(scrollProgress * 100) });
         depthRef.current.style.color = activeLevel <= 2 ? "#1a3a5c" : "#90a8c8";
       }
 
@@ -52,17 +52,20 @@ export default function ScrollDepthIndicator({ onSelectLevel }: ScrollDepthIndic
         if (button) button.setAttribute("aria-current", activeLevel === level.level ? "true" : "false");
       });
     });
-  }, []);
+  }, [t]);
 
   return (
-    <div className="absolute right-1 md:right-8 top-1/2 -translate-y-1/2 flex flex-col items-center gap-2 pointer-events-none">
-      <div ref={trackRef} className="relative hidden h-48 w-px md:block" style={{ backgroundColor: "rgba(10,22,40,0.15)" }}>
+    // Centrado en lo que se ve: --fold (descent.module.css) es la barra del navegador móvil.
+    <div className="absolute right-1 top-[calc(50%-var(--fold,0px)/2)] -translate-y-1/2 flex flex-col items-center gap-2 pointer-events-none md:right-8">
+      {/* La pista y el rótulo de profundidad, solo en pantallas anchas y altas: en un
+          móvil en horizontal (390px de alto) no caben junto a las cinco marcas. */}
+      <div ref={trackRef} className="relative hidden h-48 w-px md:[@media(min-height:501px)]:block" style={{ backgroundColor: "rgba(10,22,40,0.15)" }}>
         <div ref={fillRef} className="w-px absolute top-0" style={{ height: "0%", backgroundColor: "#1a3a5c" }} />
       </div>
 
       {/* Cada marca salta a su nivel. El botón es mayor que el punto para que
-          sea alcanzable con el dedo sin engordar la marca visual (44px en
-          móvil, donde la pista y el DEPTH no caben junto al texto). */}
+          sea alcanzable con el dedo sin engordar la marca visual: 44px salvo
+          con ratón en pantalla ancha. */}
       <div className="flex flex-col items-center">
         {ICEBERG_LEVELS.map((level, i) => (
           <button
@@ -71,7 +74,7 @@ export default function ScrollDepthIndicator({ onSelectLevel }: ScrollDepthIndic
             type="button"
             onClick={() => onSelectLevel?.(level.level)}
             aria-label={t("goToLevel", { level: level.level })}
-            className="pointer-events-auto flex h-11 w-11 cursor-pointer items-center justify-center md:h-5 md:w-5"
+            className="pointer-events-auto flex h-11 w-11 cursor-pointer items-center justify-center md:pointer-fine:h-5 md:pointer-fine:w-5"
           >
             <div
               ref={(el) => { dotRefs.current[i] = el; }}
@@ -83,10 +86,12 @@ export default function ScrollDepthIndicator({ onSelectLevel }: ScrollDepthIndic
 
       <span
         ref={depthRef}
-        className="hidden text-[9px] font-mono rotate-90 mt-3 whitespace-nowrap md:block transition-colors duration-500 motion-reduce:transition-none"
+        // En vertical con writing-mode y no con rotate: girado, el rótulo seguiría
+        // ocupando su ancho y apartaría el raíl del borde.
+        className="mt-1 hidden whitespace-nowrap text-[11px] tracking-[0.12em] [writing-mode:vertical-rl] transition-colors duration-500 motion-reduce:transition-none md:[@media(min-height:501px)]:block"
         style={{ color: "#1a3a5c" }}
       >
-        DEPTH 0%
+        {t("depth", { percent: 0 })}
       </span>
 
     </div>

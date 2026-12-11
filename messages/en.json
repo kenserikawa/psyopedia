@@ -96,6 +96,8 @@
       "out": "Zoom out"
     },
     "goToLevel": "Go to level {level}",
+    "depth": "Depth {percent}%",
+    "backToSurface": "Back to the surface",
     "descent": {
       "heroChip": "{count} files · 5 levels",
       "headline": "The Psyop Iceberg",

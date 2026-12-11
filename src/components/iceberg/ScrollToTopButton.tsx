@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { useIcebergStore } from './useIcebergStore'
 
 interface ScrollToTopButtonProps {
@@ -9,6 +10,7 @@ interface ScrollToTopButtonProps {
 }
 
 export default function ScrollToTopButton({ onScrollToTop, reducedMotion = false }: ScrollToTopButtonProps) {
+  const t = useTranslations('iceberg')
   const btnRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -25,8 +27,8 @@ export default function ScrollToTopButton({ onScrollToTop, reducedMotion = false
     <button
       ref={btnRef}
       onClick={onScrollToTop}
-      aria-label="Scroll to top"
-      className="absolute top-6 right-6 z-10 flex items-center justify-center w-10 h-10 rounded-full backdrop-blur-md border border-white/20 cursor-pointer"
+      aria-label={t('backToSurface')}
+      className="absolute top-6 right-6 z-10 flex items-center justify-center w-11 h-11 rounded-full backdrop-blur-md border border-white/20 cursor-pointer"
       style={{
         opacity: 0,
         pointerEvents: 'none',
