@@ -24,12 +24,13 @@ There is no `npm run start`: the build is plain HTML. Preview it by serving `out
 - **Next.js 16** with App Router, TypeScript strict, `output: "export"`, `trailingSlash: true`
 - **Content as files** in `content/`, validated with **Zod** at build time
 - **next-intl** for i18n — routing config at `src/i18n/`, messages at `messages/`
-- **shadcn/ui** + Tailwind CSS 4 — components in `src/components/ui/`
+- **Base UI** primitives + Tailwind CSS 4 — `src/components/ui/` (`sheet`, `chip`, `level-mark`, `input`, `checkbox`)
 - **next/og** for OG images, generated at build as real `.png` files
 - **EB Garamond** (serif) as primary typeface via `next/font/google`
 
 ### Content
 - `content/tags.json` — tag dictionary `{ "<slug>": { "name", "nameEs" } }`
+- `content/actors.json` — Spanish names for every actor/target value `{ "<English value>": "<Spanish>" }`; a test fails if a value in `content/operations` has no entry. `localizeActor()` / `getActorOptions()` read it; URLs keep the English value
 - `content/operations/<slug>/meta.json` + `body.en.md` + `body.es.md` — one folder per operation; folder name = English slug
 - `src/lib/content/`: `enums.ts` and `types.ts` (client-safe), `schema.ts` (Zod), `load.ts` (`loadContent(dir)`, throws `ContentError` naming file and field), `index.ts` (server-only API: `getHomepageData`, `getCatalogSummaries`, `getDistinctActors`, `getOperationForLocale`, `getAllOperationSlugs`, `getIcebergData`)
 - `related` is declared once and shown on both operations
@@ -44,13 +45,16 @@ The `/[locale]/iceberg` route is a scroll-driven 3D experience built with:
 - All iceberg components are client-side (`"use client"`)
 
 ### Key Patterns
-- **Server components by default** — `"use client"` only for interactive components (catalog browser and filters, mobile nav, share buttons, iceberg 3D)
+- **Server components by default** — `"use client"` only for interactive components (site header, catalog browser and filters, mobile nav, share buttons, iceberg 3D)
 - **Data** — pages call `@/lib/content` directly; it reads `content/` once per build process. Never import it from a client component (it uses `fs`).
 - **Catalog** — the server renders page 1 unfiltered as the `Suspense` fallback; `CatalogBrowser` reads the URL with `useSearchParams` and applies `parseCatalogFilters` + `filterCatalog` (`src/lib/catalog.ts`) in the browser
 - **URLs** — `src/lib/site.ts`: `SITE_URL` and `BASE_PATH` come from `NEXT_PUBLIC_SITE_URL`. Use `pageUrl()` for absolute page URLs (trailing slash), `asset()` for files in `public/` (next/image and three.js do not add the basePath), `ogImageUrl()` for OG images
 - **SEO** — `src/lib/seo.ts` for operation metadata/JSON-LD, static sitemap at `src/app/sitemap.ts`
 - **Locale-aware content** — dual fields (title/titleEs, bodyEn/bodyEs, slug/slugEs); components select by locale prop
 - **Tests** — `npm test` uses Node's built-in runner through tsx; `npm run test:export` checks the exported `out/`
+- **Layout (zenkit)** — only two content widths: `<Container size="page">` (720px: operation, legal, errors) and `<Container>` (`wide`, 1080px: home, catalog, header, footer). Tokens in `globals.css`: `ink`, `ice`, `glint-deep` (accent and focus ring), `font-label` (system mono, uppercase, ≥11px), `ease-spring`. Hairlines (`border-border`) instead of cards; 44px touch targets; focus `ring-glint-deep`; motion only under `motion-safe:`
+- **Header** — `SiteHeader` is sticky everywhere except `/iceberg` (it would cover the descent); the language link uses `switchLocalePath()` (`src/lib/locale-switch.ts`) to reach the same page in the other locale. Add new slug-less routes to its `STATIC_ROUTES` (a test checks it)
+- **Copy** — every string lives in `messages/{en,es}.json`; Spanish uses sentence case
 
 ### Static Export Gotchas
 - Every layout and page under `[locale]` calls `setRequestLocale(locale)` before using next-intl; without it the route turns dynamic and the export fails
