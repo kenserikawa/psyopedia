@@ -14,7 +14,7 @@ export function HeroSection({ locale }: { locale: string }) {
     <section className="flex flex-col gap-8 py-12 md:flex-row md:items-center md:gap-12 md:py-20">
       {/*
         Tamaño real del fichero en los atributos: el navegador reserva la proporción y el CSS fija el ancho.
-        En md el pato mide 300px: con 360px, el h1 de 80px (unos 300px) no cabía a 768px con barra de scroll.
+        En md el pato mide 300px: con 360px no cabía el h1 a 768px con barra de scroll.
       */}
       <Image
         src={asset("/lucid-psyduck.png")}
@@ -25,7 +25,12 @@ export function HeroSection({ locale }: { locale: string }) {
         className="h-auto w-60 shrink-0 md:w-[300px] lg:w-[360px]"
       />
       <div>
-        <h1 className="text-[36px] leading-none font-medium text-ink md:text-[36px]">
+        {/*
+          El titular de la OG (src/lib/og.tsx): Plex Mono 500 con -0.02em. Cada letra mide 0,58em,
+          así que «PSYOPEDIA» ocupa 5,2em: 250px a 48px, holgado en 320px (288px de columna).
+          Bien por encima de las cifras de StatsBar (34px), que eran de su mismo tamaño.
+        */}
+        <h1 className="text-[48px] leading-none font-medium tracking-[-0.02em] text-ink sm:text-[64px] lg:text-[80px]">
           {t("title")}
         </h1>
         <p className="mt-6 max-w-[44ch] caption-caps">{t("subtitle")}</p>
