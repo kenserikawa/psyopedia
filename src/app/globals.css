@@ -40,6 +40,35 @@
 }
 
 /*
+ * Tachaduras de la ficha (src/lib/redaction.ts, OperationBody): el cuerpo se
+ * abre como un informe censurado y cada barra se retira hacia la derecha, con
+ * el retraso que trae en línea. La barra es del color del texto, así que lo
+ * tapa entero, y el fondo de un inline partido en varias líneas se pinta como
+ * una sola tira: la barra se retira renglón a renglón.
+ * Con movimiento reducido o colores forzados no hay barras: el texto sale limpio.
+ */
+@keyframes redact-lift {
+  from {
+    background-size: 100% 100%;
+  }
+  to {
+    background-size: 0% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .redact {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: right center;
+    background-size: 0% 100%;
+    /* Las tildes de las mayúsculas suben por encima de la caja del texto; el padding de un inline no mueve el renglón. */
+    padding-block: 0.22em 0.08em;
+    animation: redact-lift 400ms ease-in both;
+  }
+}
+
+/*
  * La voz en mayúsculas del iceberg (descent.module.css: .mono, .caption) para
  * la interfaz del resto del sitio: navegación, botones, rótulos de sección y
  * pie. Los titulares y el texto de lectura siguen en EB Garamond.

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { createRedactor } from "@/lib/redaction";
 import { cn } from "@/lib/utils";
 
 interface OperationBodyProps {
@@ -10,10 +11,24 @@ interface OperationBodyProps {
  * Cuerpo de la ficha con un parser mínimo: «## » es un <h2>, «- » un elemento
  * de lista y el resto, párrafos. Sin HTML crudo: todo llega a React como texto.
  * Tipografía de lectura: 19–20px, interlineado ~1.6 y encabezados con aire.
+ * Párrafos y listas se abren tachados y se desclasifican en 1,5 s como mucho
+ * (src/lib/redaction.ts); los encabezados quedan limpios.
  */
 export function OperationBody({ content, className }: OperationBodyProps) {
   const elements: ReactNode[] = [];
   let listItems: ReactNode[] = [];
+  const redact = createRedactor(content);
+
+  const redacted = (line: string) =>
+    redact(line).map((segment, index) =>
+      segment.delay === undefined ? (
+        <Fragment key={index}>{segment.text}</Fragment>
+      ) : (
+        <span key={index} className="redact" style={{ animationDelay: `${segment.delay}ms` }}>
+          {segment.text}
+        </span>
+      ),
+    );
 
   const flushList = (key: string) => {
     if (listItems.length === 0) return;
@@ -38,7 +53,7 @@ export function OperationBody({ content, className }: OperationBodyProps) {
     } else if (line.startsWith("- ")) {
       listItems.push(
         <li key={key} className="pl-1">
-          {line.slice(2)}
+          {redacted(line.slice(2))}
         </li>,
       );
     } else if (line.trim() === "") {
@@ -48,7 +63,7 @@ export function OperationBody({ content, className }: OperationBodyProps) {
       flushList(`list-${index}`);
       elements.push(
         <p key={key} className="mt-5">
-          {line}
+          {redacted(line)}
         </p>,
       );
     }
