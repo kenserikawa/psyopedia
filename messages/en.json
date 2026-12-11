@@ -2,27 +2,31 @@
   "nav": {
     "home": "Home",
     "catalog": "Catalog",
-    "iceberg": "The Iceberg",
+    "iceberg": "The iceberg",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "skipToContent": "Skip to content",
+    "switchLocale": "Leer en español"
+  },
+  "common": {
+    "close": "Close"
   },
   "home": {
     "title": "Psyopedia",
     "subtitle": "A comprehensive, bilingual database of psychological operations throughout history",
-    "exploreCatalog": "Explore the Catalog",
-    "viewIceberg": "View the Iceberg",
+    "exploreCatalog": "Explore the catalog",
+    "viewIceberg": "View the iceberg",
     "stats": {
-      "operations": "Operations Documented",
-      "eras": "Historical Eras",
-      "sources": "Verified Sources",
-      "contributors": "Contributors"
+      "operations": "Operations documented",
+      "eras": "Historical eras",
+      "sources": "Verified sources"
     },
-    "featured": "Featured Operations",
-    "recentlyAdded": "Recently Added"
+    "featured": "Featured operations"
   },
   "catalog": {
-    "title": "Operations Catalog",
-    "search": "Search operations...",
+    "title": "Operations catalog",
+    "search": "Search operations…",
+    "searchLabel": "Search",
     "invalidFilters": "Some filters are invalid. Correct them or clear all filters to continue.",
     "pagination": {
       "label": "Catalog pagination",
@@ -32,33 +36,41 @@
     },
     "filters": {
       "title": "Filters",
+      "open": "{count, plural, =0 {Filters} other {Filters · #}}",
       "level": "Level {level}",
       "all": "All",
-      "icebergLevel": "Iceberg Level",
+      "icebergLevel": "Iceberg level",
       "era": "Era",
       "type": "Type",
-      "country": "Country",
+      "actor": "Actor",
       "outcome": "Outcome",
       "status": "Status",
-      "clearAll": "Clear All Filters"
+      "clearAll": "Clear filters"
     },
     "sort": {
       "label": "Sort by",
-      "newest": "Newest First",
-      "oldest": "Oldest First",
-      "icebergLevel": "Iceberg Level",
-      "title": "Title A-Z"
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "icebergLevel": "Iceberg level",
+      "title": "Title A–Z"
     },
-    "noResults": "No operations found matching your filters.",
-    "resultsCount": "{count} operations found"
+    "noResults": "No operations match these filters.",
+    "resultsCount": "{count, plural, one {# operation} other {# operations}}"
   },
   "operation": {
+    "level": "Level {level}",
+    "actors": "Actors",
+    "targets": "Targets",
+    "types": "Type",
+    "outcome": "Outcome",
+    "status": "Status",
     "sources": "Sources",
-    "relatedOps": "Related Operations",
+    "credibility": "Credibility {value} of 5",
+    "relatedOps": "Related operations",
     "share": "Share",
+    "shareVia": "Share via {network}",
     "copyLink": "Copy link",
-    "linkCopied": "Link copied!",
-    "icebergLevel": "Iceberg Level {level}",
+    "linkCopied": "Link copied",
     "tags": "Tags"
   },
   "iceberg": {
@@ -144,17 +156,17 @@
     "era": {
       "WWII": "World War II",
       "COLD_WAR": "Cold War",
-      "MODERN": "Modern Era",
-      "DIGITAL_AGE": "Digital Age"
+      "MODERN": "Modern era",
+      "DIGITAL_AGE": "Digital age"
     },
     "type": {
       "ASSASSINATION": "Assassination",
       "PROPAGANDA": "Propaganda",
       "DECEPTION": "Deception",
-      "INFLUENCE_OP": "Influence Operation",
-      "FALSE_FLAG": "False Flag",
+      "INFLUENCE_OP": "Influence operation",
+      "FALSE_FLAG": "False flag",
       "INFILTRATION": "Infiltration",
-      "MIND_CONTROL": "Mind Control",
+      "MIND_CONTROL": "Mind control",
       "SURVEILLANCE": "Surveillance",
       "DISINFORMATION": "Disinformation"
     },
@@ -169,6 +181,15 @@
       "DECLASSIFIED": "Declassified",
       "LEAKED": "Leaked",
       "ALLEGED": "Alleged"
+    },
+    "sourceType": {
+      "GOVERNMENT": "Government",
+      "ACADEMIC": "Academic",
+      "JOURNALISM": "Journalism",
+      "BOOK": "Book",
+      "LEAKED_DOC": "Leaked document",
+      "VIDEO": "Video",
+      "WEBSITE": "Website"
     }
   },
   "seo": {
@@ -184,7 +205,7 @@
     "retry": "Try again"
   },
   "footer": {
-    "privacy": "Privacy Policy",
-    "terms": "Terms of Use"
+    "privacy": "Privacy",
+    "terms": "Terms"
   }
 }

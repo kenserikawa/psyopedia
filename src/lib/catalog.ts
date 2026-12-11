@@ -100,6 +100,29 @@ export function parseCatalogFilters(input: CatalogSearchParams): CatalogParseRes
   return errors.length ? { success: false, errors } : { success: true, filters };
 }
 
+/**
+ * Cuántos filtros activos hay en la URL, para el botón «Filtros · n».
+ * Cuenta la búsqueda (`search` o `q`), el orden si no es el de por defecto, el
+ * actor y cada valor de `level`, `era`, `type`, `outcome` y `status`, también
+ * los separados por comas. `page`, `pageSize` y el resto no cuentan.
+ */
+export function countActiveFilters(params: URLSearchParams): number {
+  const filled = (value: string | null) => (value?.trim() ? 1 : 0);
+  const sort = params.get("sort")?.trim() || "newest";
+  const listCount = (key: string) =>
+    params
+      .getAll(key)
+      .flatMap((value) => value.split(","))
+      .filter((item) => item.trim() !== "").length;
+
+  return (
+    filled(params.get("search") ?? params.get("q")) +
+    (sort !== "newest" ? 1 : 0) +
+    filled(params.get("actor")) +
+    ["level", "era", "type", "outcome", "status"].reduce((total, key) => total + listCount(key), 0)
+  );
+}
+
 /** Minúsculas y sin tildes, para comparar búsquedas en los dos idiomas. */
 export function normalizeSearch(value: string): string {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();

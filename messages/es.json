@@ -2,27 +2,31 @@
   "nav": {
     "home": "Inicio",
     "catalog": "Catálogo",
-    "iceberg": "El Iceberg",
+    "iceberg": "El iceberg",
     "openMenu": "Abrir menú",
-    "closeMenu": "Cerrar menú"
+    "closeMenu": "Cerrar menú",
+    "skipToContent": "Saltar al contenido",
+    "switchLocale": "Read in English"
+  },
+  "common": {
+    "close": "Cerrar"
   },
   "home": {
     "title": "Psyopedia",
     "subtitle": "Una base de datos bilingüe y completa de operaciones psicológicas a lo largo de la historia",
-    "exploreCatalog": "Explorar el Catálogo",
-    "viewIceberg": "Ver el Iceberg",
+    "exploreCatalog": "Explorar el catálogo",
+    "viewIceberg": "Ver el iceberg",
     "stats": {
-      "operations": "Operaciones Documentadas",
-      "eras": "Eras Históricas",
-      "sources": "Fuentes Verificadas",
-      "contributors": "Contribuidores"
+      "operations": "Operaciones documentadas",
+      "eras": "Eras históricas",
+      "sources": "Fuentes verificadas"
     },
-    "featured": "Operaciones Destacadas",
-    "recentlyAdded": "Añadidas Recientemente"
+    "featured": "Operaciones destacadas"
   },
   "catalog": {
-    "title": "Catálogo de Operaciones",
-    "search": "Buscar operaciones...",
+    "title": "Catálogo de operaciones",
+    "search": "Buscar operaciones…",
+    "searchLabel": "Buscar",
     "invalidFilters": "Algunos filtros no son válidos. Corrígelos o limpia todos los filtros para continuar.",
     "pagination": {
       "label": "Paginación del catálogo",
@@ -32,33 +36,41 @@
     },
     "filters": {
       "title": "Filtros",
+      "open": "{count, plural, =0 {Filtros} other {Filtros · #}}",
       "level": "Nivel {level}",
       "all": "Todos",
-      "icebergLevel": "Nivel del Iceberg",
+      "icebergLevel": "Nivel del iceberg",
       "era": "Era",
       "type": "Tipo",
-      "country": "País",
+      "actor": "Actor",
       "outcome": "Resultado",
       "status": "Estado",
-      "clearAll": "Limpiar Todos los Filtros"
+      "clearAll": "Limpiar filtros"
     },
     "sort": {
       "label": "Ordenar por",
-      "newest": "Más Recientes",
-      "oldest": "Más Antiguos",
-      "icebergLevel": "Nivel del Iceberg",
-      "title": "Título A-Z"
+      "newest": "Más recientes",
+      "oldest": "Más antiguas",
+      "icebergLevel": "Nivel del iceberg",
+      "title": "Título A–Z"
     },
-    "noResults": "No se encontraron operaciones que coincidan con tus filtros.",
-    "resultsCount": "{count} operaciones encontradas"
+    "noResults": "Ninguna operación coincide con estos filtros.",
+    "resultsCount": "{count, plural, one {# operación} other {# operaciones}}"
   },
   "operation": {
+    "level": "Nivel {level}",
+    "actors": "Actores",
+    "targets": "Objetivos",
+    "types": "Tipo",
+    "outcome": "Resultado",
+    "status": "Estado",
     "sources": "Fuentes",
-    "relatedOps": "Operaciones Relacionadas",
+    "credibility": "Credibilidad {value} de 5",
+    "relatedOps": "Operaciones relacionadas",
     "share": "Compartir",
+    "shareVia": "Compartir en {network}",
     "copyLink": "Copiar enlace",
-    "linkCopied": "¡Enlace copiado!",
-    "icebergLevel": "Nivel del Iceberg {level}",
+    "linkCopied": "Enlace copiado",
     "tags": "Etiquetas"
   },
   "iceberg": {
@@ -144,31 +156,40 @@
     "era": {
       "WWII": "Segunda Guerra Mundial",
       "COLD_WAR": "Guerra Fría",
-      "MODERN": "Era Moderna",
-      "DIGITAL_AGE": "Era Digital"
+      "MODERN": "Era moderna",
+      "DIGITAL_AGE": "Era digital"
     },
     "type": {
       "ASSASSINATION": "Asesinato",
       "PROPAGANDA": "Propaganda",
       "DECEPTION": "Engaño",
-      "INFLUENCE_OP": "Operación de Influencia",
-      "FALSE_FLAG": "Falsa Bandera",
+      "INFLUENCE_OP": "Operación de influencia",
+      "FALSE_FLAG": "Falsa bandera",
       "INFILTRATION": "Infiltración",
-      "MIND_CONTROL": "Control Mental",
+      "MIND_CONTROL": "Control mental",
       "SURVEILLANCE": "Vigilancia",
       "DISINFORMATION": "Desinformación"
     },
     "outcome": {
-      "SUCCESSFUL": "Exitosa",
-      "FAILED": "Fallida",
+      "SUCCESSFUL": "Exitoso",
+      "FAILED": "Fallido",
       "PARTIAL": "Parcial",
-      "ONGOING": "En Curso",
+      "ONGOING": "En curso",
       "UNKNOWN": "Desconocido"
     },
     "status": {
       "DECLASSIFIED": "Desclasificada",
       "LEAKED": "Filtrada",
-      "ALLEGED": "Alegada"
+      "ALLEGED": "Presunta"
+    },
+    "sourceType": {
+      "GOVERNMENT": "Gobierno",
+      "ACADEMIC": "Académica",
+      "JOURNALISM": "Periodismo",
+      "BOOK": "Libro",
+      "LEAKED_DOC": "Documento filtrado",
+      "VIDEO": "Vídeo",
+      "WEBSITE": "Web"
     }
   },
   "seo": {
@@ -184,7 +205,7 @@
     "retry": "Reintentar"
   },
   "footer": {
-    "privacy": "Política de privacidad",
-    "terms": "Términos de uso"
+    "privacy": "Privacidad",
+    "terms": "Términos"
   }
 }

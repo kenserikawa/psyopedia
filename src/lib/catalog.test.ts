@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { catalogSearchParams, filterCatalog, normalizeSearch, parseCatalogFilters } from "./catalog";
+import { catalogSearchParams, countActiveFilters, filterCatalog, normalizeSearch, parseCatalogFilters } from "./catalog";
 import type { CatalogFilters, OperationSummary } from "./catalog";
 
 test("catalog parsing shares defaults and supports repeated or comma-separated filters", () => {
@@ -114,4 +114,11 @@ test("filterCatalog pagina y acota la página fuera de rango", () => {
 
 test("el orden por visitas ya no existe", () => {
   assert.equal(parseCatalogFilters(new URLSearchParams("sort=most-viewed")).success, false);
+});
+
+test("countActiveFilters cuenta búsqueda, orden no por defecto, actor y cada valor de lista", () => {
+  assert.equal(countActiveFilters(new URLSearchParams("")), 0);
+  assert.equal(countActiveFilters(new URLSearchParams("sort=newest&page=3")), 0);
+  assert.equal(countActiveFilters(new URLSearchParams("q=gladio&sort=title&actor=CIA")), 3);
+  assert.equal(countActiveFilters(new URLSearchParams("level=1,2&level=5&era=WWII&type=PROPAGANDA&outcome=FAILED&status=LEAKED")), 7);
 });
