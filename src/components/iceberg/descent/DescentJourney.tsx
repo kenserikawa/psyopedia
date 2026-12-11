@@ -300,7 +300,8 @@ export default function DescentJourney({ operations, locale }: Props) {
       hud.style.left = `${ox + heroFit.dx + C.hud[0] * heroFit.s}px`;
       hud.style.top = `${oy + heroFit.dy + C.hud[1] * heroFit.s + rest}px`;
 
-      // Titular detrás de los picos: los picos tapan la mitad inferior de las letras.
+      // Titular detrás de los picos: solo le tapan el pie de la línea (un 20 % del
+      // cuerpo). Con la mitad, como antes, quedaba pegado a la cumbre.
       if (W >= 768) {
         const k = Math.max(cw / C.frameW, ch / C.frameH);
         const peakTop = oy + (ch - C.frameH * k) / 2 + C.peakY * k + rest;
@@ -310,7 +311,7 @@ export default function DescentJourney({ operations, locale }: Props) {
           fs -= 2;
           h1.style.fontSize = `${fs}px`;
         }
-        heroCopy.style.top = `${peakTop + 0.5 * fs - heroCopy.offsetHeight}px`;
+        heroCopy.style.top = `${peakTop + 0.2 * fs - heroCopy.offsetHeight}px`;
       } else {
         h1.style.fontSize = "";
         heroCopy.style.top = "";
