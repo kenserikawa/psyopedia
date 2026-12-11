@@ -47,7 +47,7 @@ export function MobileNav({ locale, section }: MobileNavProps) {
                 href={link.href}
                 aria-current={link.current ? "page" : undefined}
                 onClick={() => setOpen(false)}
-                className={`flex min-h-14 items-center gap-3 rounded-[6px] text-xl text-ink underline-offset-[6px] aria-[current=page]:underline ${focusRing}`}
+                className={`flex min-h-14 items-center gap-3 rounded-[6px] caps text-[13px] text-ink underline-offset-[6px] aria-[current=page]:underline ${focusRing}`}
               >
                 {link.icon && <Image src={asset("/iceberg-emoji.png")} alt="" width={22} height={22} />}
                 {link.label}

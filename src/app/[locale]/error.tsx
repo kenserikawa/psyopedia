@@ -28,7 +28,7 @@ export default function LocaleError({
       <button
         type="button"
         onClick={reset}
-        className="mt-8 inline-flex min-h-11 items-center justify-center rounded-[6px] bg-ink px-5 text-base font-medium text-ice transition-transform ease-spring hover:bg-ink/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 motion-safe:active:scale-[0.96]"
+        className="mt-8 inline-flex min-h-11 items-center justify-center rounded-[6px] bg-ink px-5 caps text-ice transition-transform ease-spring hover:bg-ink/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 motion-safe:active:scale-[0.96]"
       >
         {t("retry")}
       </button>

@@ -147,7 +147,7 @@ export function CatalogFilterSheet({
           onClick={() => {
             if (activeCount > 0) onClearAll();
           }}
-          className="-mr-3 inline-flex min-h-11 shrink-0 items-center rounded-[6px] px-3 text-base text-glint-deep underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 aria-disabled:cursor-default aria-disabled:text-muted-foreground aria-disabled:no-underline"
+          className="-mr-3 inline-flex min-h-11 shrink-0 items-center rounded-[6px] px-3 caps text-glint-deep underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 aria-disabled:cursor-default aria-disabled:text-muted-foreground aria-disabled:no-underline"
         >
           {t("filters.clearAll")}
         </button>

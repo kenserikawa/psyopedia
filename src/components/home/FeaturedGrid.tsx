@@ -16,10 +16,10 @@ export function FeaturedGrid({ operations, locale }: FeaturedGridProps) {
 
   return (
     <section aria-labelledby="featured-title" className="mt-16 md:mt-24">
-      <h2 id="featured-title" className="text-[28px] leading-tight font-medium tracking-[-0.02em] text-ink md:text-[32px]">
+      <h2 id="featured-title" className="caps text-ink">
         {t("featured")}
       </h2>
-      <div className="mt-6">
+      <div className="mt-4">
         <OperationList operations={operations} locale={locale} />
       </div>
     </section>

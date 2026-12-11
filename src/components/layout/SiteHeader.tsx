@@ -77,7 +77,7 @@ export function SiteHeader({ locale, slugPairs }: SiteHeaderProps) {
           <Link
             href={`/${locale}/catalog/`}
             aria-current={section === "catalog" ? "page" : undefined}
-            className={cn(navLink, "hidden px-3 text-lg md:inline-flex")}
+            className={cn(navLink, "hidden px-3 caps md:inline-flex")}
           >
             {t("catalog")}
           </Link>
@@ -96,7 +96,7 @@ export function SiteHeader({ locale, slugPairs }: SiteHeaderProps) {
             hrefLang={otherLocale}
             lang={otherLocale}
             onClick={switchLocale}
-            className={cn(navLink, "min-w-11 justify-center font-label text-xs tracking-[0.14em] uppercase")}
+            className={cn(navLink, "min-w-11 justify-center caps")}
           >
             {otherLocale.toUpperCase()}
             <span className="sr-only">, {t("switchLocale")}</span>

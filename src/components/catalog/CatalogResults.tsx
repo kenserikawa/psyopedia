@@ -15,7 +15,7 @@ interface CatalogResultsProps {
 const LABEL = "font-label text-[11px] leading-5 tracking-[0.14em] uppercase text-muted-foreground";
 
 const TEXT_LINK =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-[6px] text-base text-glint-deep underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-[6px] caps text-glint-deep underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
 
 /**
  * Recuento, lista y paginación. Los filtros no válidos y la búsqueda sin

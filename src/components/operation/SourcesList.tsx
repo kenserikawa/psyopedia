@@ -22,7 +22,7 @@ export function SourcesList({ sources, className }: SourcesListProps) {
 
   return (
     <section aria-labelledby="operation-sources" className={className}>
-      <h2 id="operation-sources" className="text-[26px] leading-tight font-medium tracking-[-0.02em] text-ink">
+      <h2 id="operation-sources" className="caps text-ink">
         {t("sources")}
       </h2>
       {/* role="list" conserva la semántica de lista en Safari, que la quita con list-style: none. */}

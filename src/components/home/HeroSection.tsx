@@ -28,17 +28,17 @@ export function HeroSection({ locale }: { locale: string }) {
         <h1 className="text-[56px] leading-none font-medium tracking-[-0.02em] text-ink md:text-[80px]">
           {t("title")}
         </h1>
-        <p className="mt-4 max-w-[34ch] text-xl leading-snug text-muted-foreground md:text-2xl">{t("subtitle")}</p>
+        <p className="mt-6 max-w-[44ch] caption-caps">{t("subtitle")}</p>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
           <Link
             href={`/${locale}/catalog/`}
-            className={`inline-flex min-h-11 items-center rounded-[6px] bg-ink px-5 text-lg text-ice transition-transform ease-spring motion-safe:active:scale-[0.96] ${focusRing}`}
+            className={`inline-flex min-h-11 items-center rounded-[6px] bg-ink px-5 caps text-ice transition-transform ease-spring motion-safe:active:scale-[0.96] ${focusRing}`}
           >
             {t("exploreCatalog")}
           </Link>
           <Link
             href={`/${locale}/iceberg/`}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-[6px] text-lg text-glint-deep underline-offset-4 hover:underline ${focusRing}`}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-[6px] caps text-glint-deep underline-offset-4 hover:underline ${focusRing}`}
           >
             <Image src={asset("/iceberg-emoji.png")} alt="" width={20} height={20} />
             {t("viewIceberg")}

@@ -18,7 +18,7 @@ const LEVELS = [1, 2, 3, 4, 5] as const;
 
 /** Botón «Filtros», compartido con la barra estática para que las dos midan lo mismo. */
 const FILTERS_BUTTON =
-  "ml-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[6px] border border-ink/50 px-3.5 text-base leading-none text-ink transition-[transform,background-color] ease-spring hover:bg-muted motion-safe:active:scale-[0.96] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
+  "ml-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[6px] border border-ink/50 px-3.5 caps leading-none text-ink transition-[transform,background-color] ease-spring hover:bg-muted motion-safe:active:scale-[0.96] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
 
 /** Valores de un parámetro de lista (`level=1,2&level=5`), separados por comas y sin vacíos. */
 function listValues(params: URLSearchParams, key: string): string[] {

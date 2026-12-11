@@ -16,7 +16,7 @@ export function RelatedOps({ operations, locale, className }: RelatedOpsProps) {
 
   return (
     <section aria-labelledby="operation-related" className={className}>
-      <h2 id="operation-related" className="text-[26px] leading-tight font-medium tracking-[-0.02em] text-ink">
+      <h2 id="operation-related" className="caps text-ink">
         {t("relatedOps")}
       </h2>
       <div className="mt-5">

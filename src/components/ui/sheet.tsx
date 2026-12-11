@@ -53,7 +53,7 @@ function SheetContent({ title, children, className, ...props }: SheetContentProp
           {...props}
         >
           <div className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-border pl-4 pr-1.5 md:pl-6 md:pr-3">
-            <SheetPrimitive.Title className="text-xl leading-tight font-medium tracking-[-0.02em] text-ink">
+            <SheetPrimitive.Title className="caps text-ink">
               {title}
             </SheetPrimitive.Title>
             <SheetPrimitive.Close
