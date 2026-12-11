@@ -48,7 +48,7 @@ function WhatsAppIcon({ className }: IconProps) {
 
 // Fila de la hoja: 44px de alto como mínimo, a todo el ancho y con el anillo de foco del sitio.
 const optionClass =
-  "flex min-h-11 w-full items-center gap-3 py-2 text-left text-lg text-ink transition-colors hover:text-glint-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
+  "flex min-h-11 w-full items-center gap-3 py-2 text-left text-lg text-ink transition-colors hover:text-glint-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
 
 /**
  * Una sola acción «Compartir». Con navigator.share comparte el sistema; si no
@@ -107,7 +107,7 @@ export function ShareButtons({ url, title }: ShareButtonsProps) {
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetTrigger className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-border px-4 text-base text-ink transition-transform ease-spring hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 motion-safe:active:scale-[0.96]">
+      <SheetTrigger className="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-border px-4 text-base text-ink transition-transform ease-spring hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 motion-safe:active:scale-[0.96]">
         <Share2 aria-hidden="true" className="size-4" />
         {t("share")}
       </SheetTrigger>

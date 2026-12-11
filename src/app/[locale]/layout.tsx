@@ -68,12 +68,12 @@ export default async function LocaleLayout({ children, params }: Props) {
     <html lang={locale} suppressHydrationWarning className={ebGaramond.variable}>
       {/* Columna de al menos una pantalla: el pie queda abajo aunque la página sea corta. */}
       <body className="flex min-h-dvh flex-col bg-background font-sans antialiased">
-        {/* Primer elemento enfocable de la página. */}
-        <SkipLink />
         <NextIntlClientProvider messages={messages}>
+          {/* Primer elemento enfocable de la página (el provider no pinta nada). */}
+          <SkipLink />
           <Header locale={locale} slugPairs={getAllOperationSlugs()} />
-          {/* tabIndex -1: el enlace «Saltar al contenido» le pasa el foco. */}
-          <main id="main" tabIndex={-1} className="flex-1">
+          {/* tabIndex -1: «Saltar al contenido» le pasa el foco. No es interactivo, así que va sin contorno. */}
+          <main id="main" tabIndex={-1} className="flex-1 outline-none">
             {children}
           </main>
           <Footer />

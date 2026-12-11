@@ -11,14 +11,14 @@ import { Chip } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { LevelMark } from "@/components/ui/level-mark";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
-import { CATALOG_FILTER_PARAMS, countActiveFilters } from "@/lib/catalog";
+import { countActiveFilters } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 const LEVELS = [1, 2, 3, 4, 5] as const;
 
 /** Botón «Filtros», compartido con la barra estática para que las dos midan lo mismo. */
 const FILTERS_BUTTON =
-  "ml-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[6px] border border-ink/50 px-3.5 text-base leading-none text-ink transition-[transform,background-color] ease-spring hover:bg-muted motion-safe:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
+  "ml-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[6px] border border-ink/50 px-3.5 text-base leading-none text-ink transition-[transform,background-color] ease-spring hover:bg-muted motion-safe:active:scale-[0.96] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
 
 /** Valores de un parámetro de lista (`level=1,2&level=5`), separados por comas y sin vacíos. */
 function listValues(params: URLSearchParams, key: string): string[] {
@@ -37,6 +37,9 @@ function listValues(params: URLSearchParams, key: string): string[] {
  * aunque React aún no la haya pintado, así que dos cambios seguidos no se pisan.
  * Siempre vuelve a la primera página.
  */
+/** Parámetros que se eligen dentro de la hoja de filtros. */
+const SHEET_PARAMS = ["sort", "era", "type", "outcome", "status", "actor"] as const;
+
 function writeCatalogParams(mode: "push" | "replace", update: (params: URLSearchParams) => void) {
   const params = new URLSearchParams(window.location.search);
   params.delete("page");
@@ -97,12 +100,16 @@ export function CatalogToolbar({ actorOptions, resultCount }: CatalogToolbarProp
       else params.set(key, value);
     });
 
-  const clearAll = () =>
+  // La hoja solo cuenta y limpia lo que contiene: la búsqueda y los niveles
+  // están fuera, a la vista, y se quitan desde allí.
+  const clearSheet = () =>
     writeCatalogParams("push", (params) => {
-      for (const key of [...CATALOG_FILTER_PARAMS, "pageSize", "locale"]) params.delete(key);
+      for (const key of SHEET_PARAMS) params.delete(key);
     });
 
-  const activeCount = countActiveFilters(searchParams);
+  const sheetParams = new URLSearchParams();
+  for (const key of SHEET_PARAMS) for (const value of searchParams.getAll(key)) sheetParams.append(key, value);
+  const activeCount = countActiveFilters(sheetParams);
 
   return (
     <ToolbarFrame
@@ -128,7 +135,7 @@ export function CatalogToolbar({ actorOptions, resultCount }: CatalogToolbarProp
           resultCount={resultCount}
           onToggle={toggle}
           onSelect={select}
-          onClearAll={clearAll}
+          onClearAll={clearSheet}
         />
       </Sheet>
     </ToolbarFrame>
@@ -218,29 +225,37 @@ function SearchField({ value, onChange, onBlur, disabled }: SearchFieldProps) {
  * tinta si está activo y borde si no, con el mismo grosor para que no salte.
  */
 function LevelChips({ selected, onToggle }: { selected: readonly string[]; onToggle?: (level: string) => void }) {
-  return LEVELS.map((level) => {
-    const pressed = selected.includes(String(level));
+  const t = useTranslations("catalog");
 
-    return (
-      <button
-        key={level}
-        type="button"
-        aria-pressed={pressed}
-        disabled={!onToggle}
-        onClick={() => onToggle?.(String(level))}
-        className="group inline-flex min-h-11 items-center focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-      >
-        <Chip
-          variant={pressed ? "surface" : "outline"}
-          className={cn(
-            "h-7 border transition-[transform,background-color,border-color] ease-spring motion-safe:group-active:scale-[0.96]",
-            "group-focus-visible:ring-2 group-focus-visible:ring-glint-deep group-focus-visible:ring-offset-2",
-            pressed ? "border-ink" : "border-ink/50 group-hover:border-ink",
-          )}
-        >
-          <LevelMark level={level} />
-        </Chip>
-      </button>
-    );
-  });
+  // display: contents conserva el wrap de la barra (los chips siguen siendo
+  // hijos del flex); el grupo sigue en el árbol de accesibilidad con su nombre.
+  return (
+    <div role="group" aria-label={t("sort.icebergLevel")} className="contents">
+      {LEVELS.map((level) => {
+        const pressed = selected.includes(String(level));
+
+        return (
+          <button
+            key={level}
+            type="button"
+            aria-pressed={pressed}
+            disabled={!onToggle}
+            onClick={() => onToggle?.(String(level))}
+            className="group inline-flex min-h-11 items-center focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+          >
+            <Chip
+              variant={pressed ? "surface" : "outline"}
+              className={cn(
+                "h-7 border transition-[transform,background-color,border-color] ease-spring motion-safe:group-active:scale-[0.96]",
+                "group-focus-visible:ring-2 group-focus-visible:ring-glint-deep group-focus-visible:ring-offset-2",
+                pressed ? "border-ink" : "border-ink/50 group-hover:border-ink",
+              )}
+            >
+              <LevelMark level={level} />
+            </Chip>
+          </button>
+        );
+      })}
+    </div>
+  );
 }

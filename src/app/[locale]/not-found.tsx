@@ -19,7 +19,7 @@ export default function NotFound() {
       </p>
       <Link
         href={`/${locale}/`}
-        className="mt-8 inline-flex min-h-11 items-center justify-center rounded-[6px] bg-ink px-5 text-base font-medium text-ice transition-transform ease-spring hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 motion-safe:active:scale-[0.96]"
+        className="mt-8 inline-flex min-h-11 items-center justify-center rounded-[6px] bg-ink px-5 text-base font-medium text-ice transition-transform ease-spring hover:bg-ink/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 motion-safe:active:scale-[0.96]"
       >
         {t("backHome")}
       </Link>

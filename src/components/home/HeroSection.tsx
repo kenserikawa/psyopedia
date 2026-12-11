@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { asset } from "@/lib/site";
 
 const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
+  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
 
 /** Portada: el pato, el título, una línea y una sola acción principal; el iceberg queda como enlace secundario. */
 export function HeroSection({ locale }: { locale: string }) {

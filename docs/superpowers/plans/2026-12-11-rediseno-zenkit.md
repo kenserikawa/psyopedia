@@ -19,7 +19,7 @@
 - Tipos: EB Garamond (`font-sans`, ya cargada) para todo. Mono solo con `font-label` (pila del sistema), en mayúsculas, `tracking-[0.14em]` y nunca por debajo de 11px. **No se toca `--font-mono`**: el iceberg depende de él.
 - Sin tarjetas con sombra ni pastillas de colores. Separación con `border-border` (1px) y espacio.
 - Textos en `messages/{en,es}.json`, en los dos idiomas. En español, mayúscula solo en la primera palabra y en los nombres propios.
-- Foco: todo control nuevo lleva `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2`. Ningún `outline-none` sin ese anillo.
+- Foco: todo control nuevo lleva `focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2`. Nunca `outline-none`: en modo de alto contraste el anillo (`box-shadow`) desaparece y `outline-hidden` deja un contorno transparente que sí se pinta.
 - Presión: las acciones principales (botón `bg-ink text-ice`, «Filtros», «Compartir») llevan `transition-transform ease-spring motion-safe:active:scale-[0.96]`.
 - Movimiento solo con variantes `motion-safe:`/`motion-reduce:` en cada componente. **No se añade** ninguna regla universal `* { … }` de reduced-motion ni estilos base nuevos de `h1`/`h2`/`a`/`:focus-visible` en `globals.css`.
 - Commits: el hook de TitaniaOS exige `git commit` y `git push` solos en su llamada Bash, separados de `git add`. Cada agente añade solo sus ficheros por ruta explícita. Si `.git/index.lock` existe, espera y reintenta.

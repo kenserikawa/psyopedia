@@ -16,7 +16,7 @@ const ebGaramond = EB_Garamond({
 
 // Las dos acciones pesan lo mismo, una por idioma: borde fino en vez de dos bloques de tinta.
 const action =
-  "inline-flex min-h-11 items-center justify-center rounded-[6px] border border-border px-5 text-base font-medium text-ink transition-transform ease-spring hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 motion-safe:active:scale-[0.96]";
+  "inline-flex min-h-11 items-center justify-center rounded-[6px] border border-border px-5 text-base font-medium text-ink transition-transform ease-spring hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2 motion-safe:active:scale-[0.96]";
 
 // Única página 404 del export: GitHub Pages la sirve para cualquier ruta inexistente, en
 // cualquier idioma. El layout raíz es un pass-through, así que renderiza su propio <html>,

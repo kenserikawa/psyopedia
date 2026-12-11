@@ -43,7 +43,7 @@ export function SourcesList({ sources, className }: SourcesListProps) {
                     href={source.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-[2px] break-words text-glint-deep underline decoration-glint-deep/40 underline-offset-4 transition-colors hover:decoration-glint-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2"
+                    className="rounded-[2px] break-words text-glint-deep underline decoration-glint-deep/40 underline-offset-4 transition-colors hover:decoration-glint-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2"
                   >
                     {source.title}
                   </a>

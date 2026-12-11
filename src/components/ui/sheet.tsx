@@ -7,8 +7,8 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /*
- * Hoja inferior en móvil y modal compacto desde `md`, sobre el diálogo de Base UI
- * (como ui/dialog.tsx). Base UI atrapa el foco, lo devuelve al trigger, cierra
+ * Hoja inferior en móvil y modal compacto desde `md`, sobre el diálogo de Base UI.
+ * Base UI atrapa el foco, lo devuelve al trigger, cierra
  * con Escape y con el fondo, y bloquea el scroll de la página mientras está abierta.
  */
 
@@ -18,10 +18,6 @@ function Sheet(props: SheetPrimitive.Root.Props) {
 
 function SheetTrigger(props: SheetPrimitive.Trigger.Props) {
   return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
-}
-
-function SheetClose(props: SheetPrimitive.Close.Props) {
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
 }
 
 type SheetContentProps = Omit<SheetPrimitive.Popup.Props, "title" | "children" | "className"> & {
@@ -62,7 +58,7 @@ function SheetContent({ title, children, className, ...props }: SheetContentProp
             </SheetPrimitive.Title>
             <SheetPrimitive.Close
               aria-label={t("close")}
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-muted hover:text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2"
             >
               <XIcon aria-hidden="true" className="size-5" />
             </SheetPrimitive.Close>
@@ -74,4 +70,4 @@ function SheetContent({ title, children, className, ...props }: SheetContentProp
   );
 }
 
-export { Sheet, SheetClose, SheetContent, SheetTrigger };
+export { Sheet, SheetContent, SheetTrigger };

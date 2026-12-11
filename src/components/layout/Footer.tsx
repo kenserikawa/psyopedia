@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Container } from "@/components/layout/Container";
 
 const link =
-  "inline-flex min-h-11 items-center rounded-[2px] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
+  "inline-flex min-h-11 items-center rounded-[2px] underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
 
 /**
  * Pie en una sola línea: © año · Psyopedia · Privacidad · Términos.
