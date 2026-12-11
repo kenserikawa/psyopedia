@@ -1,79 +1,37 @@
 import { useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/badge";
+import { LevelMark } from "@/components/ui/level-mark";
 import type { Operation } from "@/lib/content/types";
-
-const levelColors: Record<number, string> = {
-  1: "bg-sky-100 text-sky-800",
-  2: "bg-blue-100 text-blue-800",
-  3: "bg-indigo-100 text-indigo-800",
-  4: "bg-violet-100 text-violet-800",
-  5: "bg-purple-100 text-purple-900",
-};
 
 interface OperationHeaderProps {
   operation: Operation;
   locale: string;
 }
 
+/**
+ * Cabecera de la ficha: nivel y era en mono, el título y los alias.
+ * Tipos, resultado y estado van en OperationMeta.
+ */
 export function OperationHeader({ operation, locale }: OperationHeaderProps) {
   const t = useTranslations("enums");
-  const tOp = useTranslations("operation");
 
   const title = locale === "es" ? operation.titleEs : operation.title;
 
   return (
-    <header className="space-y-4">
-      {/* Badges row */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge
-          variant="outline"
-          className={levelColors[operation.icebergLevel] ?? ""}
-        >
-          {tOp("icebergLevel", { level: operation.icebergLevel })}
-        </Badge>
-        <Badge variant="secondary">{t(`era.${operation.era}`)}</Badge>
-        <Badge variant="outline">{t(`status.${operation.status}`)}</Badge>
-        <Badge variant="outline">{t(`outcome.${operation.outcome}`)}</Badge>
-      </div>
-
-      {/* Title */}
-      <h1 className="text-3xl font-bold tracking-tight leading-tight">
+    <header className="flex flex-col">
+      {/* El <h1> va primero en el DOM para que el lector de pantalla empiece por el título; el nivel y la era se ven encima. */}
+      <h1 className="mt-4 text-[40px] leading-[1.1] font-medium tracking-[-0.02em] text-balance break-words text-ink md:text-[48px]">
         {title}
       </h1>
-
-      {/* Aliases */}
+      <p className="order-first flex flex-wrap items-center gap-x-2 gap-y-1 font-label text-[11px] leading-none tracking-[0.14em] uppercase text-muted-foreground">
+        <LevelMark level={operation.icebergLevel} />
+        <span aria-hidden="true">·</span>
+        <span>{t(`era.${operation.era}`)}</span>
+      </p>
       {operation.aliases.length > 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="mt-3 text-lg leading-snug break-words text-muted-foreground">
           {operation.aliases.join(" · ")}
         </p>
       )}
-
-      {/* Type badges */}
-      {operation.types.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {operation.types.map((type) => (
-            <Badge key={type} variant="secondary" className="text-xs">
-              {t(`type.${type}`)}
-            </Badge>
-          ))}
-        </div>
-      )}
-
-      {/* Actors + targets */}
-      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-        {operation.actors.length > 0 && (
-          <span>
-            <span className="font-medium text-foreground">Actors: </span>
-            {operation.actors.join(", ")}
-          </span>
-        )}
-        {operation.targets.length > 0 && (
-          <span>
-            <span className="font-medium text-foreground">Targets: </span>
-            {operation.targets.join(", ")}
-          </span>
-        )}
-      </div>
     </header>
   );
 }

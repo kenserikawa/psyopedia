@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
+import { Container } from "@/components/layout/Container";
+import { Chip } from "@/components/ui/chip";
 import { getAllOperationSlugs, getOperationForLocale } from "@/lib/content";
 import { OperationHeader } from "@/components/operation/OperationHeader";
+import { OperationMeta } from "@/components/operation/OperationMeta";
 import { OperationBody } from "@/components/operation/OperationBody";
 import { SourcesList } from "@/components/operation/SourcesList";
 import { RelatedOps } from "@/components/operation/RelatedOps";
@@ -43,10 +44,11 @@ export default async function OperationDetailPage({ params }: Props) {
 
   const tOp = await getTranslations({ locale, namespace: "operation" });
 
-  const bodyContent = locale === "es" ? operation.bodyEs : operation.bodyEn;
+  const es = locale === "es";
+  const bodyContent = es ? operation.bodyEs : operation.bodyEn;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
+    <Container size="page" className="py-10 md:py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -54,54 +56,32 @@ export default async function OperationDetailPage({ params }: Props) {
         }}
       />
 
-      {/* Header */}
-      <OperationHeader operation={operation} locale={locale} />
+      {/* Sin separadores ni pastillas: el ritmo lo dan el espacio y las líneas finas de cada bloque. */}
+      <article>
+        <OperationHeader operation={operation} locale={locale} />
 
-      {/* Share */}
-      <div className="mt-6">
-        <ShareButtons
-          url={operationUrl(operation, locale)}
-          title={locale === "es" ? operation.titleEs : operation.title}
-        />
-      </div>
+        <OperationMeta operation={operation} locale={locale} className="mt-8" />
 
-      <Separator className="my-6" />
+        <OperationBody content={bodyContent} className="mt-10" />
 
-      {/* Tags */}
-      {operation.tags.length > 0 && (
-        <>
-          <section>
-            <h2 className="mb-3 text-base font-semibold">{tOp("tags")}</h2>
-            <div className="flex flex-wrap gap-2">
-              {operation.tags.map((tag) => (
-                <Badge key={tag.id} variant="outline">
-                  {locale === "es" ? tag.nameEs : tag.name}
-                </Badge>
-              ))}
-            </div>
-          </section>
-          <Separator className="my-6" />
-        </>
-      )}
+        <SourcesList sources={operation.sources} className="mt-16" />
 
-      {/* Body */}
-      <OperationBody content={bodyContent} />
+        {operation.tags.length > 0 && (
+          <ul role="list" aria-label={tOp("tags")} className="mt-10 flex flex-wrap gap-2">
+            {operation.tags.map((tag) => (
+              <li key={tag.id}>
+                <Chip variant="outline">{es ? tag.nameEs : tag.name}</Chip>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {/* Sources */}
-      {operation.sources.length > 0 && (
-        <>
-          <Separator className="my-6" />
-          <SourcesList sources={operation.sources} />
-        </>
-      )}
+        <RelatedOps operations={operation.relatedOps} locale={locale} className="mt-16" />
 
-      {/* Related operations */}
-      {operation.relatedOps.length > 0 && (
-        <>
-          <Separator className="my-6" />
-          <RelatedOps operations={operation.relatedOps} locale={locale} />
-        </>
-      )}
-    </div>
+        <div className="mt-12">
+          <ShareButtons url={operationUrl(operation, locale)} title={es ? operation.titleEs : operation.title} />
+        </div>
+      </article>
+    </Container>
   );
 }

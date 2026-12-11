@@ -1,58 +1,70 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
 interface OperationBodyProps {
   content: string;
+  className?: string;
 }
 
-export function OperationBody({ content }: OperationBodyProps) {
-  const lines = content.split("\n");
-
-  const elements: React.ReactNode[] = [];
-  let listItems: React.ReactNode[] = [];
+/**
+ * Cuerpo de la ficha con un parser mínimo: «## » es un <h2>, «- » un elemento
+ * de lista y el resto, párrafos. Sin HTML crudo: todo llega a React como texto.
+ * Tipografía de lectura: 19–20px, interlineado ~1.6 y encabezados con aire.
+ */
+export function OperationBody({ content, className }: OperationBodyProps) {
+  const elements: ReactNode[] = [];
+  let listItems: ReactNode[] = [];
 
   const flushList = (key: string) => {
-    if (listItems.length > 0) {
-      elements.push(
-        <ul key={key} className="my-3 ml-6 list-disc space-y-1">
-          {listItems}
-        </ul>
-      );
-      listItems = [];
-    }
+    if (listItems.length === 0) return;
+    elements.push(
+      <ul key={key} className="mt-5 list-disc space-y-2 pl-6 marker:text-muted-foreground">
+        {listItems}
+      </ul>,
+    );
+    listItems = [];
   };
 
-  lines.forEach((line, index) => {
+  content.split("\n").forEach((line, index) => {
     const key = `line-${index}`;
 
     if (line.startsWith("## ")) {
-      flushList(`flush-${index}`);
+      flushList(`list-${index}`);
       elements.push(
-        <h2
-          key={key}
-          className="mt-6 mb-2 text-xl font-semibold tracking-tight"
-        >
+        <h2 key={key} className="mt-10 text-[26px] leading-tight font-medium tracking-[-0.02em] text-ink">
           {line.slice(3)}
-        </h2>
+        </h2>,
       );
     } else if (line.startsWith("- ")) {
       listItems.push(
-        <li key={key} className="text-base leading-relaxed text-foreground">
+        <li key={key} className="pl-1">
           {line.slice(2)}
-        </li>
+        </li>,
       );
     } else if (line.trim() === "") {
-      flushList(`flush-${index}`);
-      // skip empty lines
+      // Una línea vacía cierra la lista en curso y no pinta nada.
+      flushList(`list-${index}`);
     } else {
-      flushList(`flush-${index}`);
+      flushList(`list-${index}`);
       elements.push(
-        <p key={key} className="my-3 text-base leading-relaxed text-foreground">
+        <p key={key} className="mt-5">
           {line}
-        </p>
+        </p>,
       );
     }
   });
 
-  // flush any remaining list items
-  flushList("flush-end");
+  flushList("list-end");
 
-  return <div className="prose-custom">{elements}</div>;
+  return (
+    // El primer bloque no lleva margen arriba: la separación con lo anterior la pone la página.
+    <div
+      className={cn(
+        "text-[19px] leading-relaxed break-words text-foreground md:text-[20px] [&>:first-child]:mt-0",
+        className,
+      )}
+    >
+      {elements}
+    </div>
+  );
 }
