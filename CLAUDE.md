@@ -62,6 +62,7 @@ The `/[locale]/iceberg` route is a scroll-driven 3D experience built with:
 - No middleware: `/` is a static page that redirects with an inline script (`rootRedirectScript`) and a meta refresh fallback
 - `next.config.ts` cannot import local TS modules: it repeats the `BASE_PATH` computation from `src/lib/site.ts` (`test:export` checks they match)
 - OG images are route handlers under `src/app/og/` that emit `.png` files; do not use `opengraph-image.tsx` (GitHub Pages would serve an extensionless file)
+- OG images (`src/lib/og.tsx`) download EB Garamond and IBM Plex Mono as TTF from Google Fonts at build time (satori cannot use system fonts or next/font's woff2), so the build needs network, as `next/font` already does
 - Never run `next build` while `next dev` is running: they share `.next`
 - After deleting a route, `npx tsc --noEmit` can fail on stale `.next/dev/types` until `next dev` runs again; that cache is local only
 - Read `node_modules/next/dist/docs/` for current API docs when unsure about conventions
