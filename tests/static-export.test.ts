@@ -5,6 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { loadContent } from "../src/lib/content/load";
 import { BASE_PATH, SITE_URL, rootRedirectScript } from "../src/lib/site";
+import profileCalibration from "../src/lib/iceberg-profile.calibration.json";
 
 const OUT = path.join(process.cwd(), "out");
 const content = loadContent(path.join(process.cwd(), "content"));
@@ -123,4 +124,14 @@ test("la ficha en español no deja textos fijos en inglés", () => {
     assert.ok(!html.includes(english), english);
   }
   assert.ok(html.includes("Actores") && html.includes("Credibilidad"));
+});
+
+test("el iceberg en vertical tiene sus activos en el export", () => {
+  const files = [profileCalibration.overview.file, ...profileCalibration.strips.map((strip) => strip.file)];
+  assert.ok(files.length >= 2, "la calibración no lista tiras");
+  for (const file of files) {
+    const relative = `iceberg/${file}`;
+    assert.ok(exists(relative), `falta ${relative}`);
+    assert.ok(fs.statSync(path.join(OUT, relative)).size > 1000, `${relative} vacío`);
+  }
 });
