@@ -3,14 +3,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { ContentError, loadContent } from "./content/load";
+import { ContentError, loadActorNames, loadContent } from "./content/load";
 import {
+  getActorOptions,
   getAllOperationSlugs,
   getCatalogSummaries,
   getDistinctActors,
   getHomepageData,
   getIcebergData,
   getOperationForLocale,
+  localizeActor,
 } from "./content/index";
 
 type Meta = Record<string, unknown>;
@@ -229,4 +231,30 @@ test("expone slugs, resúmenes, actores e iceberg coherentes", () => {
       `${a.slug} antes que ${b.slug}`,
     );
   }
+});
+
+test("el diccionario de actores cubre todos los actores y objetivos de content/", () => {
+  const names = loadActorNames(path.join(process.cwd(), "content", "actors.json"));
+  const values = new Set(getCatalogSummaries().flatMap((op) => [...op.actors, ...op.targets]));
+  const missing = [...values].filter((v) => !Object.hasOwn(names, v));
+  assert.deepEqual(missing, [], `faltan en content/actors.json: ${missing.join(", ")}`);
+});
+
+test("localizeActor traduce en español y devuelve el original en inglés o si falta", () => {
+  assert.equal(localizeActor("CIA", "en"), "CIA");
+  assert.equal(localizeActor("Unknown", "es"), "Desconocido");
+  assert.equal(localizeActor("Valor que no existe", "es"), "Valor que no existe");
+});
+
+test("getActorOptions conserva el valor en inglés y ordena por el nombre mostrado", () => {
+  const options = getActorOptions("es");
+  assert.equal(options.length, getDistinctActors().length);
+  assert.ok(options.every((o, i) => i === 0 || options[i - 1].label.localeCompare(o.label, "es") <= 0));
+  assert.ok(options.some((o) => o.value === "Unknown" && o.label === "Desconocido"));
+});
+
+test("loadActorNames rechaza valores vacíos nombrando el fichero", () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "actors-")), "actors.json");
+  fs.writeFileSync(file, JSON.stringify({ CIA: "" }));
+  assert.throws(() => loadActorNames(file), (e: Error) => e instanceof ContentError && e.message.startsWith(file));
 });

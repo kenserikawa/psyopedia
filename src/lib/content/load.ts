@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { z } from "zod";
-import { bodySchema, metaSchema, tagsSchema, type Meta } from "./schema";
+import { actorNamesSchema, bodySchema, metaSchema, tagsSchema, type Meta } from "./schema";
 import type { ContentStore, Operation, OperationSummary, Tag } from "./types";
 
 /** Error de contenido: el mensaje empieza por la ruta del fichero culpable. */
@@ -142,4 +142,12 @@ export function loadContent(dir: string): ContentStore {
   }));
 
   return { operations, summaries, tags };
+}
+
+/**
+ * Lee y valida el diccionario de actores y objetivos (`content/actors.json`).
+ * Va aparte de loadContent para que los contenidos de prueba no tengan que traerlo.
+ */
+export function loadActorNames(file: string): Record<string, string> {
+  return parse(actorNamesSchema, readJson(file), file);
 }

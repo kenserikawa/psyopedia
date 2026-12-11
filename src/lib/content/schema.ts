@@ -54,3 +54,6 @@ export const metaSchema = z.strictObject({
 export type Meta = z.infer<typeof metaSchema>;
 
 export const tagsSchema = z.record(slugSchema, z.strictObject({ name: titleSchema, nameEs: titleSchema }));
+
+// Diccionario de actores y objetivos: valor en inglés de los meta.json → nombre en español.
+export const actorNamesSchema = z.record(z.string().min(1), z.string().trim().min(1));
