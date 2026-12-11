@@ -33,7 +33,7 @@ export default async function CatalogPage({ params }: Props) {
   return (
     // El mismo ritmo vertical que la ficha y las legales: el <h1> queda a la misma altura en todas.
     <Container className="py-10 md:py-16">
-      <h1 className="text-[40px] leading-[1.1] font-medium tracking-[-0.02em] text-balance break-words text-ink md:text-[48px]">
+      <h1 className="text-[17px] leading-[1.1] font-medium text-balance break-words text-ink md:text-[32px]">
         {t("title")}
       </h1>
       {/* El HTML estático trae la barra sin interacción y la primera página sin filtros; el cliente aplica los de la URL. */}

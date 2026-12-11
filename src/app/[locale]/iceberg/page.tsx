@@ -59,9 +59,11 @@ export default async function IcebergPage({ params }: Props) {
   };
 
   return (
-    <>
+    // El sitio va en mono y mayúsculas (.report en <body>); el iceberg conserva su
+    // mezcla de Garamond y mono. display: contents no toca la maquetación del descenso.
+    <div className="contents font-sans tracking-normal normal-case">
       <IcebergJourneyWrapper operations={operations} locale={locale} />
       <ArchivePanel locale={locale} stats={stats} />
-    </>
+    </div>
   );
 }

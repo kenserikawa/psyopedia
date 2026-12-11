@@ -26,7 +26,7 @@ There is no `npm run start`: the build is plain HTML. Preview it by serving `out
 - **next-intl** for i18n — routing config at `src/i18n/`, messages at `messages/`
 - **Base UI** primitives + Tailwind CSS 4 — `src/components/ui/` (`sheet`, `chip`, `level-mark`, `input`, `checkbox`)
 - **next/og** for OG images, generated at build as real `.png` files
-- **EB Garamond** (serif) as primary typeface via `next/font/google`
+- **Report typography** — the whole site is set in the system mono, uppercase (`.report` on `<body>`, `globals.css`), like a declassified file; `caps` / `caption-caps` for interface text. **EB Garamond** (`next/font/google`) is only used by the iceberg (its page resets `.report`) and the OG images
 
 ### Content
 - `content/tags.json` — tag dictionary `{ "<slug>": { "name", "nameEs" } }`

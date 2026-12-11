@@ -26,7 +26,7 @@ export function StatsBar({ stats }: StatsBarProps) {
           <dt className="mt-2 font-label text-[11px] leading-snug tracking-[0.14em] break-words uppercase text-muted-foreground">
             {item.label}
           </dt>
-          <dd className="text-5xl leading-none font-medium tracking-[-0.02em] text-ink tabular-nums">
+          <dd className="text-[34px] leading-none font-medium text-ink tabular-nums">
             {format.number(item.value)}
           </dd>
         </div>

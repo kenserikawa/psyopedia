@@ -39,7 +39,7 @@ export function CatalogResults({ result, locale, queryString }: CatalogResultsPr
 
   return (
     <>
-      <p role="status" className={empty ? "text-lg leading-snug text-ink" : LABEL}>
+      <p role="status" className={empty ? "text-[14px] leading-snug text-ink" : LABEL}>
         {status}
       </p>
       {empty ? (

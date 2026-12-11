@@ -31,7 +31,7 @@ export function OperationBody({ content, className }: OperationBodyProps) {
     if (line.startsWith("## ")) {
       flushList(`list-${index}`);
       elements.push(
-        <h2 key={key} className="mt-10 text-[26px] leading-tight font-medium tracking-[-0.02em] text-ink">
+        <h2 key={key} className="mt-10 text-[17px] leading-tight font-medium text-ink">
           {line.slice(3)}
         </h2>,
       );
@@ -60,7 +60,7 @@ export function OperationBody({ content, className }: OperationBodyProps) {
     // El primer bloque no lleva margen arriba: la separación con lo anterior la pone la página.
     <div
       className={cn(
-        "text-[19px] leading-relaxed break-words text-foreground md:text-[20px] [&>:first-child]:mt-0",
+        "text-[14px] leading-[1.8] break-words text-foreground md:text-[15px] [&>:first-child]:mt-0",
         className,
       )}
     >

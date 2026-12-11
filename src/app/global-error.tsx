@@ -19,7 +19,7 @@ const styles = `
 export default function GlobalError({ reset }: { reset: () => void }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, background: "#ffffff", color: "#0a1628", fontFamily: "EB Garamond, Georgia, serif" }}>
+      <body style={{ margin: 0, background: "#ffffff", color: "#0a1628", fontFamily: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace', textTransform: "uppercase", letterSpacing: "0.04em" }}>
         {/* React lleva el <title> al <head>; global-error no admite metadata. */}
         <title>Something went wrong · Algo ha salido mal | Psyopedia</title>
         <style>{styles}</style>

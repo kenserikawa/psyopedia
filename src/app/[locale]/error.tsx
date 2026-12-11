@@ -19,10 +19,10 @@ export default function LocaleError({
 
   return (
     <Container size="page" className="flex min-h-[60dvh] flex-col items-center justify-center py-16 text-center">
-      <h1 className="text-[40px] leading-[1.1] font-medium tracking-[-0.02em] text-balance break-words text-ink md:text-[48px]">
+      <h1 className="text-[17px] leading-[1.1] font-medium text-balance break-words text-ink md:text-[32px]">
         {t("errorTitle")}
       </h1>
-      <p className="mt-4 text-[19px] leading-relaxed text-balance text-muted-foreground md:text-xl">
+      <p className="mt-4 text-[14px] leading-[1.8] text-balance text-muted-foreground md:text-[15px]">
         {t("errorDescription")}
       </p>
       <button

@@ -36,7 +36,7 @@ const LEGEND = "font-label text-[11px] leading-5 tracking-[0.14em] uppercase tex
 
 // Borde de tinta al 50 %, como ui/input: el borde es lo único que marca el campo (3:1 sobre blanco).
 const SELECT =
-  "h-11 w-full min-w-0 rounded-lg border border-ink/50 bg-background px-3 text-base text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
+  "h-11 w-full min-w-0 rounded-lg border border-ink/50 bg-background px-3 text-[14px] text-ink focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
 
 interface CatalogFilterSheetProps {
   /** Valores marcados de cada lista, leídos de la URL. */
@@ -121,7 +121,7 @@ export function CatalogFilterSheet({
             <legend className={LEGEND}>{t(`filters.${key}`)}</legend>
             <div className="mt-1 flex flex-col">
               {values.map((value) => (
-                <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 text-base leading-snug text-ink">
+                <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3 text-[14px] leading-snug text-ink">
                   <Checkbox checked={selected[key].includes(value)} onCheckedChange={() => onToggle(key, value)} />
                   {tEnum(`${key}.${value}`)}
                 </label>

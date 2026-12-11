@@ -96,7 +96,7 @@ export default async function TermsPage({
     // El mismo ritmo vertical que la ficha, la otra página de lectura.
     <Container size="page" className="py-10 md:py-16">
       <header>
-        <h1 className="text-[40px] leading-[1.1] font-medium tracking-[-0.02em] text-balance break-words text-ink md:text-[48px]">
+        <h1 className="text-[17px] leading-[1.1] font-medium text-balance break-words text-ink md:text-[32px]">
           {c.title}
         </h1>
         <p className="mt-4 font-label text-[11px] leading-5 tracking-[0.14em] uppercase text-muted-foreground">
@@ -104,11 +104,11 @@ export default async function TermsPage({
         </p>
       </header>
       {/* Tipografía de lectura de la ficha (OperationBody): 19–20px, interlineado amplio y h2 de 26px con aire. */}
-      <div className="mt-10 text-[19px] leading-relaxed break-words text-foreground md:text-[20px]">
+      <div className="mt-10 text-[14px] leading-[1.8] break-words text-foreground md:text-[15px]">
         <p>{c.intro}</p>
         {c.sections.map((section) => (
           <section key={section.heading} className="mt-10">
-            <h2 className="text-[26px] leading-tight font-medium tracking-[-0.02em] text-ink">{section.heading}</h2>
+            <h2 className="text-[17px] leading-tight font-medium text-ink">{section.heading}</h2>
             {section.paragraphs.map((paragraph) => (
               <p key={paragraph} className="mt-5">
                 {paragraph}

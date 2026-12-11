@@ -31,7 +31,7 @@ export function OperationList({ operations, locale }: OperationListProps) {
               className="group flex min-h-11 flex-col gap-2 py-5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2"
             >
               {/* El título va primero en el DOM para que el lector de pantalla nombre el enlace por él; el nivel y la era se ven encima. */}
-              <span className="text-xl leading-snug font-medium tracking-[-0.01em] break-words text-ink transition-colors group-hover:text-glint-deep md:text-[22px]">
+              <span className="text-[15px] leading-snug font-semibold break-words text-ink transition-colors group-hover:text-glint-deep md:text-[16px]">
                 {es ? operation.titleEs : operation.title}
               </span>
               <span className="order-first flex flex-wrap items-center gap-x-2 gap-y-1 font-label text-[11px] leading-none tracking-[0.14em] uppercase text-muted-foreground">
@@ -39,7 +39,7 @@ export function OperationList({ operations, locale }: OperationListProps) {
                 <span aria-hidden="true">·</span>
                 <span>{t(`era.${operation.era}`)}</span>
               </span>
-              <span className="line-clamp-2 text-base leading-relaxed text-muted-foreground">
+              <span className="line-clamp-2 text-[14px] leading-[1.8] text-muted-foreground">
                 {es ? operation.excerptEs : operation.excerpt}
               </span>
             </Link>

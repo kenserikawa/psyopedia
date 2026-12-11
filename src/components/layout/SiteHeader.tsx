@@ -64,7 +64,7 @@ export function SiteHeader({ locale, slugPairs }: SiteHeaderProps) {
         <Link
           href={`/${locale}/`}
           className={cn(
-            "-ml-1 flex min-h-11 items-center gap-2 rounded-[6px] px-1 text-[22px] leading-none font-medium tracking-[-0.02em] text-ink",
+            "-ml-1 flex min-h-11 items-center gap-2 rounded-[6px] px-1 text-[16px] leading-none font-medium text-ink",
             focusRing,
           )}
         >

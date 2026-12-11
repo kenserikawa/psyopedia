@@ -24,7 +24,7 @@ const action =
 export default function RootNotFound() {
   return (
     <html lang="en" className={ebGaramond.variable}>
-      <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
+      <body className="report min-h-dvh bg-background text-foreground antialiased">
         {/* React lleva el <title> al <head>; esta página no hereda metadatos de ningún layout. */}
         <title>Page not found · Página no encontrada | Psyopedia</title>
         <Container
@@ -35,10 +35,10 @@ export default function RootNotFound() {
           {/* Única imagen y la primera que se ve: sin carga diferida. */}
           <Image src={asset("/logo.png")} alt="Psyopedia" width={56} height={63} loading="eager" />
           <Chip className="mt-8">404</Chip>
-          <h1 className="mt-6 text-[40px] leading-[1.1] font-medium tracking-[-0.02em] text-balance break-words text-ink md:text-[48px]">
+          <h1 className="mt-6 text-[17px] leading-[1.1] font-medium text-balance break-words text-ink md:text-[32px]">
             Page not found
           </h1>
-          <p lang="es" className="mt-3 text-[22px] leading-snug text-balance text-muted-foreground md:text-2xl">
+          <p lang="es" className="mt-3 text-[16px] leading-snug text-balance text-muted-foreground md:text-[16px]">
             Página no encontrada
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">

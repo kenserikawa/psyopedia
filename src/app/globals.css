@@ -23,6 +23,23 @@
 }
 
 /*
+ * Texto de informe desclasificado: todo el sitio (salvo el descenso del
+ * iceberg, que lo anula en su página) en la mono del sistema y en mayúsculas.
+ * Se pone en <body> para que lo hereden también las hojas, que van en un portal.
+ */
+@layer components {
+  .report {
+    font-family: var(--font-label);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  /* El navegador fija text-transform: none en los controles de formulario. */
+  .report :where(button, input, select, textarea) {
+    text-transform: inherit;
+  }
+}
+
+/*
  * La voz en mayúsculas del iceberg (descent.module.css: .mono, .caption) para
  * la interfaz del resto del sitio: navegación, botones, rótulos de sección y
  * pie. Los titulares y el texto de lectura siguen en EB Garamond.

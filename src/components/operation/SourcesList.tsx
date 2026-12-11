@@ -37,7 +37,7 @@ export function SourcesList({ sources, className }: SourcesListProps) {
               {String(index + 1).padStart(2, "0")}
             </span>
             <div className="min-w-0">
-              <p className="text-lg leading-snug break-words text-ink">
+              <p className="text-[14px] leading-snug break-words text-ink">
                 {source.url ? (
                   <a
                     href={source.url}

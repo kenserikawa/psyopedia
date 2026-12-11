@@ -67,7 +67,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={locale} suppressHydrationWarning className={ebGaramond.variable}>
       {/* Columna de al menos una pantalla: el pie queda abajo aunque la página sea corta. */}
-      <body className="flex min-h-dvh flex-col bg-background font-sans antialiased">
+      <body className="report flex min-h-dvh flex-col bg-background antialiased">
         <NextIntlClientProvider messages={messages}>
           {/* Primer elemento enfocable de la página (el provider no pinta nada). */}
           <SkipLink />

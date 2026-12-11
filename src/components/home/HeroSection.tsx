@@ -25,7 +25,7 @@ export function HeroSection({ locale }: { locale: string }) {
         className="h-auto w-60 shrink-0 md:w-[300px] lg:w-[360px]"
       />
       <div>
-        <h1 className="text-[56px] leading-none font-medium tracking-[-0.02em] text-ink md:text-[80px]">
+        <h1 className="text-[36px] leading-none font-medium text-ink md:text-[36px]">
           {t("title")}
         </h1>
         <p className="mt-6 max-w-[44ch] caption-caps">{t("subtitle")}</p>

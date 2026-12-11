@@ -40,7 +40,7 @@ export function OperationMeta({ operation, locale, className }: OperationMetaPro
           <dt className="font-label text-[11px] leading-none tracking-[0.14em] uppercase text-muted-foreground">
             {row.label}
           </dt>
-          <dd className="text-lg leading-snug break-words text-ink">{row.value}</dd>
+          <dd className="text-[14px] leading-snug break-words text-ink">{row.value}</dd>
         </div>
       ))}
     </dl>
