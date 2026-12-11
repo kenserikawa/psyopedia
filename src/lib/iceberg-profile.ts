@@ -263,3 +263,27 @@ export function viewAt(cal: ProfileCalibration, sp: number, vp: Viewport, reduce
   }
   return keys[keys.length - 1][2];
 }
+
+/* ─── Carga por tiras ──────────────────────────────────────────────────── */
+
+/** De lejos basta la imagen general: tiene resolución para un DPR de 2. */
+export function overviewIsEnough(cal: Pick<ProfileCalibration, "k" | "width" | "overview">, view: View): boolean {
+  return 2 * view.scale <= (cal.k * cal.overview.width) / cal.width;
+}
+
+/**
+ * Índices de las tiras que hacen falta para la vista: las que cortan las filas
+ * visibles y, con `prefetch`, la siguiente hacia abajo. Vacía si basta la general.
+ */
+export function visibleStrips(cal: ProfileCalibration, view: View, vp: Viewport, prefetch: boolean): number[] {
+  if (overviewIsEnough(cal, view)) return [];
+  const top = fromScreen(cal, view, vp, 0, 0)[1];
+  const bottom = fromScreen(cal, view, vp, 0, vp.h)[1];
+  const list: number[] = [];
+  cal.strips.forEach((strip, i) => {
+    if (strip.top < bottom && strip.top + strip.height > top) list.push(i);
+  });
+  const next = (list.length ? list[list.length - 1] : -1) + 1;
+  if (prefetch && list.length && next < cal.strips.length) list.push(next);
+  return list;
+}
