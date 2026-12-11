@@ -131,6 +131,7 @@
       "cardTitle": "Expedientes en el archivo",
       "cardUnit": "EXPED.",
       "cardNote": "Psyopedia · {count, plural, one {# fuente} other {# fuentes}}",
+      "levelCode": "N{level}",
       "levelRow": "{name} — {classification}",
       "archiveChip": "El archivo",
       "archiveTitle": "Empieza por donde hay pruebas",

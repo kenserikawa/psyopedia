@@ -879,15 +879,15 @@
   border-bottom: 0;
 }
 
-.feat > span:first-child {
+.feat > span:first-of-type {
   opacity: 0.6;
 }
 
-.feat > span:nth-child(3) {
+.feat > span:nth-of-type(3) {
   opacity: 0.7;
 }
 
-.feat > span:last-child {
+.feat > span:last-of-type {
   transition: transform 0.3s;
 }
 
@@ -898,8 +898,8 @@
   outline: none;
 }
 
-.feat:hover > span:last-child,
-.feat:focus-visible > span:last-child {
+.feat:hover > span:last-of-type,
+.feat:focus-visible > span:last-of-type {
   transform: translateX(4px);
 }
 
@@ -1059,7 +1059,7 @@
     grid-template-columns: 26px 1fr auto;
   }
 
-  .feat > span:last-child {
+  .feat > span:last-of-type {
     display: none;
   }
 
@@ -1068,4 +1068,229 @@
   .hs[data-side="none"] .lbl {
     display: none;
   }
+}
+
+/* Texto de cada fila del final: completo, o solo el nombre si va alineada con
+   su franja en el perfil. La hairline hacia la silueta, solo ahí. */
+.featShort,
+.leader {
+  display: none;
+}
+
+/* Mide --fold (no se puede leer un calc() de una variable desde JS). */
+.foldProbe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: var(--fold);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ─── Perfil: vertical con cualquier ancho ───────────────────────────── */
+
+/* La maquetación del móvil (bloque max-width: 767px) también en una tableta
+   en vertical; --rail deja libre la franja del minimapa. */
+.descent[data-mode="profile"] {
+  --rail: 56px;
+}
+
+/* El canvas pinta el encuadre: las capas de cámara cubren el escenario y no
+   se transforman. */
+.descent[data-mode="profile"] .cam {
+  inset: 0;
+  will-change: auto;
+}
+
+/* Arriba, sobre el cielo: en el centro el fondo pasa de agua a cielo mientras
+   se lee (la cámara sube hacia la punta). */
+.descent[data-mode="profile"] .vision {
+  left: 18px;
+  right: var(--rail);
+  top: 7vh;
+  width: auto;
+  transform: none;
+}
+
+.descent[data-mode="profile"] .vision h2 {
+  font-size: clamp(24px, 7vw, 30px);
+}
+
+.descent[data-mode="profile"] .vision p {
+  font-size: 13px;
+}
+
+.descent[data-mode="profile"] .heroCopy {
+  top: 9vh;
+  padding: 0 18px;
+}
+
+.descent[data-mode="profile"] .heroCopy .h1 {
+  font-size: clamp(32px, 9vw, 56px);
+}
+
+.descent[data-mode="profile"] .heroCopy .line {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+/* El pie chocaría con la base del iceberg y la etiqueta N5, que ya cuentan
+   lo mismo. La pista va sobre el abismo: en claro. */
+.descent[data-mode="profile"] .caption {
+  display: none;
+}
+
+.descent[data-mode="profile"] .hint {
+  right: 18px;
+  bottom: calc(24px + var(--pushed, 0px) + var(--fold));
+  color: rgba(232, 240, 255, 0.78);
+}
+
+.descent[data-mode="profile"] .station {
+  left: 18px;
+  right: var(--rail);
+  top: 10vh;
+  width: auto;
+}
+
+.descent[data-mode="profile"] .station h2 {
+  font-size: clamp(28px, 8vw, 36px);
+}
+
+.descent[data-mode="profile"] .lead {
+  font-size: 14px;
+}
+
+.descent[data-mode="profile"] .cred {
+  left: 18px;
+  right: var(--rail);
+  top: 10vh;
+  max-width: none;
+}
+
+/* El título del final va sobre el cielo de la vista general: en tinta. */
+.descent[data-mode="profile"] .cred h3 {
+  font-size: 20px;
+  color: var(--ink);
+  text-shadow: 0 0 24px rgba(228, 244, 255, 0.85);
+}
+
+/* El banco de bruma, a todo el ancho por arriba: detrás del texto de la
+   estación se ve el agua del nivel y no el cielo que queda encima. */
+.descent[data-mode="profile"] .murk {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 58vh;
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+}
+
+.descent[data-mode="profile"] .card {
+  display: none;
+}
+
+.descent[data-mode="profile"] .feats {
+  left: 18px;
+  right: var(--rail);
+  top: auto;
+  bottom: calc(24px + var(--fold));
+  width: auto;
+}
+
+.descent[data-mode="profile"] .feat {
+  font-size: 11px;
+  grid-template-columns: 26px 1fr auto;
+}
+
+.descent[data-mode="profile"] .feat > span:last-of-type {
+  display: none;
+}
+
+.descent[data-mode="profile"] .hs[data-side="none"] .lbl {
+  display: none;
+}
+
+/* Etiquetas N1…N5 de la vista general: el texto sobre una hairline que llega
+   hasta el borde de la silueta, como un esquema de informe. */
+.bands {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.bandLbl {
+  position: absolute;
+  left: 18px;
+  top: 0;
+  width: var(--reach, 0px);
+  min-width: 3ch;
+  padding-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  overflow-wrap: normal;
+}
+
+/* Las filas del final, cada una a la altura de su franja, sin caja: se leen
+   sobre el agua y la hairline las une a la silueta. */
+.descent[data-mode="profile"] .feats:not([data-stacked]) {
+  inset: 0;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  text-shadow: 0 1px 12px rgba(4, 9, 16, 0.8);
+}
+
+.descent[data-mode="profile"] .feats:not([data-stacked]) .feat {
+  position: absolute;
+  left: 18px;
+  width: var(--row-w);
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border-bottom: 0;
+  pointer-events: auto;
+}
+
+/* Las que quedan por encima de la lámina se leen sobre el cielo. */
+.descent[data-mode="profile"] .feats:not([data-stacked]) .feat[data-tone="sky"] {
+  color: var(--ink);
+  text-shadow: 0 0 12px rgba(228, 244, 255, 0.9);
+}
+
+.descent[data-mode="profile"] .feats:not([data-stacked]) .feat:hover,
+.descent[data-mode="profile"] .feats:not([data-stacked]) .feat:focus-visible {
+  padding-left: 0;
+}
+
+.descent[data-mode="profile"] .feats:not([data-stacked]) .featFull {
+  display: none;
+}
+
+.descent[data-mode="profile"] .feats:not([data-stacked]) .featShort {
+  display: inline;
+}
+
+.descent[data-mode="profile"] .feats:not([data-stacked]) .leader {
+  display: block;
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  width: var(--len, 0px);
+  border-top: 1px solid currentColor;
+  opacity: 0.5;
+  transform: rotate(var(--ang, 0rad));
+  transform-origin: 0 0;
+  pointer-events: none;
 }

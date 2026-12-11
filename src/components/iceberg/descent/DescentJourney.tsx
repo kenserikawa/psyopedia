@@ -25,6 +25,19 @@ import {
   type Orientation,
   type Rect,
 } from "@/lib/iceberg-descent";
+import profileCalibration from "@/lib/iceberg-profile.calibration.json";
+import {
+  alignRows,
+  profileMinDist,
+  profileRegion,
+  rowExtent,
+  toScreen,
+  viewAt,
+  worldToImage,
+  type ProfileCalibration,
+  type View,
+  type Viewport,
+} from "@/lib/iceberg-profile";
 import { ICEBERG_LEVELS } from "../constants";
 import { useIcebergStore } from "../useIcebergStore";
 import { useIcebergPreferences } from "../useIcebergPreferences";
@@ -34,6 +47,7 @@ import ScrollToTopButton from "../ScrollToTopButton";
 import type { IcebergOperation } from "../types";
 import Hotspot from "./Hotspot";
 import { FrameCache } from "./useFrameCache";
+import { ProfileRenderer } from "./ProfileRenderer";
 import { MarineSnow } from "./MarineSnow";
 import styles from "./descent.module.css";
 
@@ -43,6 +57,27 @@ interface Props {
 }
 
 const LEVEL_NUMBERS = [1, 2, 3, 4, 5] as const;
+
+/* ─── Perfil (vertical) ─────────────────────────────────────────────────── */
+
+const PROFILE = profileCalibration as unknown as ProfileCalibration;
+/** Alto de las filas del final (zona táctil de 44 px). */
+const FEAT_ROW = 44;
+/** Margen izquierdo de las etiquetas N1…N5 del hero. */
+const BAND_LEFT = 18;
+/**
+ * Un punto por zona, en px de imagen: la mitad de la zona dentro del hielo y
+ * el borde izquierdo de la silueta a esa altura. Ahí apuntan las etiquetas del
+ * hero y las hairlines del final.
+ */
+const ZONE_ANCHORS = (() => {
+  const ys = PROFILE.outline.map(([, y]) => y);
+  const [iceTop, iceBottom] = [Math.min(...ys), Math.max(...ys)];
+  return PROFILE.bands.map(([top, bottom]) => {
+    const iy = (Math.max(top, iceTop) + Math.min(bottom, iceBottom)) / 2;
+    return { iy, ix: rowExtent(PROFILE.outline, iy)?.[0] ?? PROFILE.width / 2 };
+  });
+})();
 
 /** Parámetros de atmósfera de `ICEBERG_LEVELS` interpolados por profundidad continua. */
 function atmosphere(depth: number) {
@@ -82,10 +117,12 @@ export default function DescentJourney({ operations, locale }: Props) {
     () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData),
   );
   const [failed, setFailed] = useState(false);
-  const plates = reducedMotion || saveData || failed;
   const [orientation, setOrientation] = useState<Orientation>(() =>
     window.innerWidth >= window.innerHeight ? "landscape" : "portrait",
   );
+  // En vertical, el perfil completo del iceberg en un canvas; en horizontal, la película.
+  const profile = orientation === "portrait";
+  const plates = !profile && (reducedMotion || saveData || failed);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const storyRef = useRef<HTMLElement>(null);
@@ -94,6 +131,10 @@ export default function DescentJourney({ operations, locale }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const snowRef = useRef<HTMLCanvasElement>(null);
   const cacheRef = useRef<FrameCache | null>(null);
+  const profileRef = useRef<HTMLCanvasElement>(null);
+  const rendererRef = useRef<ProfileRenderer | null>(null);
+  /** Progreso al girar el dispositivo: el recorrido mide 1200vh y el mismo scroll cae en otro punto. */
+  const resumeRef = useRef<number | null>(null);
 
   const byLevel = useMemo(() => {
     const out: Record<number, IcebergOperation[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
@@ -105,16 +146,19 @@ export default function DescentJourney({ operations, locale }: Props) {
   const maxCount = Math.max(...LEVEL_NUMBERS.map((n) => byLevel[n].length), 1);
   const chartPoints = LEVEL_NUMBERS.map((n) => [10 + (n - 1) * 50, 64 - (byLevel[n].length / maxCount) * 54]);
 
-  // Colocación de los dots: pura y determinista, por nivel y orientación.
+  // Colocación de los dots: pura y determinista, por nivel y modo. En el perfil,
+  // fx/fy son px de la imagen virtual; en la película, del frame 1600×900.
   const placements = useMemo(() => {
     const out: Record<number, { op: IcebergOperation; fx: number; fy: number; rank: number }[]> = {};
     for (const n of LEVEL_NUMBERS) {
       const ops = byLevel[n];
-      const { dots } = placeDots(ops, C.regions[orientation][n], orientation === "landscape" ? 70 : 46, `level-${n}`);
+      const { dots } = profile
+        ? placeDots(ops, profileRegion(PROFILE, n), profileMinDist(PROFILE, n), `level-${n}`)
+        : placeDots(ops, C.regions.landscape[n], 70, `level-${n}`);
       out[n] = dots.map((d) => ({ ...d, op: ops.find((o) => o.id === d.id)! }));
     }
     return out;
-  }, [byLevel, orientation]);
+  }, [byLevel, profile]);
 
   const levelName = useCallback((n: number) => t(`levelNames.${n}`), [t]);
 
@@ -134,7 +178,8 @@ export default function DescentJourney({ operations, locale }: Props) {
   const progressTarget = useCallback((sp: number) => {
     const story = storyRef.current;
     if (!story) return 0;
-    return story.offsetTop + sp * (story.offsetHeight - window.innerHeight);
+    // Posición en el documento: offsetTop es relativo a .descent y no cuenta la cabecera del sitio.
+    return story.getBoundingClientRect().top + window.scrollY + sp * (story.offsetHeight - window.innerHeight);
   }, []);
 
   const jumpToLevel = useCallback(
@@ -188,9 +233,9 @@ export default function DescentJourney({ operations, locale }: Props) {
     };
   }, []);
 
-  // Caché de frames del vídeo (no existe en modo plates).
+  // Caché de frames del vídeo (no existe en modo plates ni en el perfil).
   useEffect(() => {
-    if (plates || !videoRef.current || !canvasRef.current) return;
+    if (profile || plates || !videoRef.current || !canvasRef.current) return;
     const cache = new FrameCache(videoRef.current, canvasRef.current, {
       src: asset(lowPower ? "/iceberg/descent-960.mp4" : "/iceberg/descent-1600.mp4"),
       step: lowPower ? 2 : 1,
@@ -203,7 +248,26 @@ export default function DescentJourney({ operations, locale }: Props) {
       cache.dispose();
       cacheRef.current = null;
     };
-  }, [plates, lowPower]);
+  }, [profile, plates, lowPower]);
+
+  // El perfil en canvas: la vista general al montar y las tiras según el encuadre.
+  useEffect(() => {
+    if (!profile || !profileRef.current) return;
+    const renderer = new ProfileRenderer(profileRef.current, PROFILE, {
+      src: (file) => asset(`/iceberg/${file}`),
+      prefetch: !saveData,
+      dprCap: lowPower ? 1.5 : 2,
+    });
+    rendererRef.current = renderer;
+    renderer.start();
+    return () => {
+      renderer.dispose();
+      rendererRef.current = null;
+    };
+  }, [profile, saveData, lowPower]);
+
+  // Al girar el dispositivo cambian los dots: el expediente abierto se cierra.
+  useEffect(() => () => useIcebergStore.getState().setSelectedOperation(null), [profile]);
 
   // El bucle: un rAF que lee el scroll y escribe en el DOM. React no re-renderiza por scroll.
   useEffect(() => {
@@ -216,12 +280,20 @@ export default function DescentJourney({ operations, locale }: Props) {
       Array.from(scope.querySelectorAll<T>(sel));
 
     const cam = qa<HTMLElement>("[data-cam]");
-    const heroImg = q<HTMLImageElement>("[data-r=hero]");
-    const plateImg = q<HTMLImageElement>("[data-r=plate]");
-    const cutoutBox = q("[data-r=camf]");
-    const cutoutImg = q<HTMLImageElement>("[data-r=cutout]");
+    // Solo en la película (horizontal); en el perfil no se montan.
+    const heroImg = root.querySelector<HTMLImageElement>("[data-r=hero]");
+    const plateImg = root.querySelector<HTMLImageElement>("[data-r=plate]");
+    const cutoutBox = root.querySelector<HTMLElement>("[data-r=camf]");
+    const cutoutImg = root.querySelector<HTMLImageElement>("[data-r=cutout]");
+    const hud = root.querySelector<HTMLElement>("[data-r=hud]");
+    const mist = root.querySelector<HTMLElement>("[data-r=mist]");
     const canvas = canvasRef.current;
-    const mist = q("[data-r=mist]");
+    const floes = qa<HTMLElement>("[data-floe]");
+    // Solo en el perfil (vertical).
+    const bandsLayer = root.querySelector<HTMLElement>("[data-r=bands]");
+    const bandLabels = qa<HTMLElement>("[data-band]");
+    const foldProbe = root.querySelector<HTMLElement>("[data-r=fold]");
+    // Comunes.
     const atmo = q("[data-r=atmo]");
     const murk = q("[data-r=murk]");
     const l0 = q("[data-r=l0]");
@@ -229,10 +301,8 @@ export default function DescentJourney({ operations, locale }: Props) {
     const h1 = q("[data-r=h1]");
     const h1Inner = q("[data-r=h1inner]");
     const l1 = q("[data-r=l1]");
-    const hud = q("[data-r=hud]");
     const caption = q("[data-r=caption]");
     const hint = q("[data-r=hint]");
-    const floes = qa<HTMLElement>("[data-floe]");
     const vision = q("[data-r=vision]");
     const visionWords = qa<HTMLElement>("[data-w]", vision);
     const visionFade = qa<HTMLElement>("[data-fade]", vision);
@@ -241,10 +311,10 @@ export default function DescentJourney({ operations, locale }: Props) {
       head: qa<HTMLElement>("[data-head]", el),
       words: qa<HTMLElement>("[data-w]", el),
     }));
-    const groups = qa<HTMLElement>("[data-group]").map((el) => ({
-      el,
-      dots: qa<HTMLButtonElement>("[data-hs]", el),
-    }));
+    const groups = qa<HTMLElement>("[data-group]").map((el) => {
+      const dots = qa<HTMLButtonElement>("[data-hs]", el);
+      return { el, dots, pos: dots.map((b) => [Number(b.dataset.fx), Number(b.dataset.fy)] as const) };
+    });
     const cred = q("[data-r=cred]");
     const card = q("[data-r=card]");
     const count = q("[data-r=count]");
@@ -257,6 +327,7 @@ export default function DescentJourney({ operations, locale }: Props) {
 
     let W = 0;
     let H = 0;
+    let vp: Viewport = { w: 0, h: 0 };
     let lineLength = 0;
     let stationFits: ReturnType<typeof coverFit>[] = [];
     let plateStation = -1;
@@ -273,32 +344,25 @@ export default function DescentJourney({ operations, locale }: Props) {
       img.style.height = `${fit.dh}px`;
     };
 
-    /* ── Maquetación: al cargar, en resize y con las fuentes listas ── */
-    const layout = () => {
-      W = stage.clientWidth;
-      H = stage.clientHeight;
-      const nextOrientation: Orientation = W >= H ? "landscape" : "portrait";
-      if (nextOrientation !== orientation) {
-        setOrientation(nextOrientation);
-        return;
-      }
+    /* ── Maquetación de la película: hero, HUD, titular y dots sobre el frame ── */
+    const layoutFilm = () => {
       const cw = W * 1.06;
       const ch = H * 1.12;
       const ox = -0.03 * W;
       const oy = -0.09 * H;
       const heroFit = coverFit(cw, ch, C.frameW / 2);
-      placeImg(heroImg, heroFit);
-      placeImg(cutoutImg, heroFit);
+      placeImg(heroImg!, heroFit);
+      placeImg(cutoutImg!, heroFit);
       stationFits = C.focusX.map((fx) => coverFit(cw, ch, fx));
-      if (plateStation >= 0) placeImg(plateImg, stationFits[plateStation]);
+      if (plateStation >= 0) placeImg(plateImg!, stationFits[plateStation]);
 
       // Reposo de cámara del arranque (.06H). Con movimiento reducido `.cam` no
       // lleva transformación y los picos quedan esa altura más arriba.
       const rest = rm ? 0 : 0.06 * H;
 
       // HUD sobre la cara de la cúpula.
-      hud.style.left = `${ox + heroFit.dx + C.hud[0] * heroFit.s}px`;
-      hud.style.top = `${oy + heroFit.dy + C.hud[1] * heroFit.s + rest}px`;
+      hud!.style.left = `${ox + heroFit.dx + C.hud[0] * heroFit.s}px`;
+      hud!.style.top = `${oy + heroFit.dy + C.hud[1] * heroFit.s + rest}px`;
 
       // Titular detrás de los picos: solo le tapan el pie de la línea (un 20 % del
       // cuerpo). Con la mitad, como antes, quedaba pegado a la cumbre.
@@ -344,11 +408,73 @@ export default function DescentJourney({ operations, locale }: Props) {
           const label = btn.lastElementChild as HTMLElement;
           return { id: btn.dataset.hs!, x: ox + left, y: oy + top, w: label.offsetWidth, h: label.offsetHeight };
         });
-        const sides =
-          orientation === "landscape" ? placeLabels(inputs, { w: W, h: H }, avoid) : new Map<string, null>();
+        const sides = placeLabels(inputs, { w: W, h: H }, avoid);
         dots.forEach((btn) => (btn.dataset.side = sides.get(btn.dataset.hs!) ?? "none"));
         el.dataset.ready = "1";
       });
+    };
+
+    /* ── Maquetación del perfil: el canvas y las filas del final ── */
+    const layoutProfile = () => {
+      // Las capas de cámara no se mueven: el encuadre lo pinta el canvas.
+      for (const c of cam) c.style.transform = "";
+      h1.style.fontSize = "";
+      heroCopy.style.top = "";
+      groups.forEach(({ el, dots }) => {
+        dots.forEach((btn) => (btn.dataset.side = "none"));
+        el.dataset.ready = "1";
+      });
+      rendererRef.current?.resize();
+
+      // Final: cada fila a la altura de su franja en la vista general de salida.
+      const end = viewAt(PROFILE, 1, vp);
+      const anchors = ZONE_ANCHORS.map(({ ix, iy }) => toScreen(PROFILE, end, vp, ix, iy));
+      const credBottom = cred.offsetTop + cred.offsetHeight;
+      const fold = foldProbe?.offsetHeight ?? 0;
+      const rows = alignRows(
+        anchors.map(([, y]) => y),
+        FEAT_ROW,
+        credBottom + 12,
+        H - fold - 24,
+      );
+      if (rows) {
+        delete feats.dataset.stacked;
+        const rowLeft = 18;
+        const rowRight = Math.round(0.56 * W) - 12;
+        feats.style.setProperty("--row-w", `${rowRight - rowLeft}px`);
+        const water = toScreen(PROFILE, end, vp, 0, PROFILE.waterline)[1];
+        featRows.forEach((row, i) => {
+          row.style.top = `${rows[i]}px`;
+          row.dataset.tone = rows[i] < water ? "sky" : "water";
+          // Hairline desde el final de la fila hasta el borde del hielo, en su franja.
+          const dx = anchors[i][0] - 4 - (rowRight + 6);
+          const dy = anchors[i][1] - rows[i];
+          row.style.setProperty("--len", `${Math.max(0, Math.hypot(dx, dy))}px`);
+          row.style.setProperty("--ang", `${Math.atan2(dy, dx)}rad`);
+        });
+      } else {
+        feats.dataset.stacked = "1";
+        feats.style.removeProperty("--row-w");
+        for (const row of featRows) {
+          row.style.top = "";
+          delete row.dataset.tone;
+        }
+      }
+    };
+
+    /* ── Maquetación: al cargar, en resize y con las fuentes listas ── */
+    const layout = () => {
+      W = stage.clientWidth;
+      H = stage.clientHeight;
+      vp = { w: W, h: H };
+      const nextOrientation: Orientation = W >= H ? "landscape" : "portrait";
+      if (nextOrientation !== orientation) {
+        resumeRef.current = sp;
+        setOrientation(nextOrientation);
+        return;
+      }
+      if (profile) layoutProfile();
+      else layoutFilm();
 
       // Desde los puntos y no con getTotalLength(): en móvil la tarjeta va con
       // display:none y no todos los navegadores miden geometría sin renderizar.
@@ -365,7 +491,14 @@ export default function DescentJourney({ operations, locale }: Props) {
       return range > 0 ? clamp(-story.getBoundingClientRect().top / range) : 0;
     };
     let sp = progressNow();
+    if (resumeRef.current !== null) {
+      // Recién girado: vuelve al mismo punto del descenso en el otro modo.
+      sp = resumeRef.current;
+      resumeRef.current = null;
+      window.scrollTo({ top: progressTarget(sp), behavior: "instant" });
+    }
     let lastVt = scrub(sp);
+    let lastCy: number | null = null;
     let last = performance.now();
     let mx = 0;
     let my = 0;
@@ -400,51 +533,67 @@ export default function DescentJourney({ operations, locale }: Props) {
       const depth = depthAt(sp);
       const cache = cacheRef.current;
 
-      // Vídeo
-      if (cache) {
-        cache.setWant(frameIndex(vt, C.frames, lowPower ? 2 : 1));
-        cache.setFocus(focusXAt(sp));
+      // Respiración de la cámara en las mesetas.
+      let breathe = 0;
+      for (const [p0, p1] of STATIONS) breathe = Math.max(breathe, Math.sin(Math.PI * seg(sp, p0 - 0.02, p1 + 0.02)) * 0.02);
+
+      // Perfil: el encuadre del canvas, con la respiración y el parallax del puntero.
+      let view: View | null = null;
+      if (profile) {
+        const v = { ...viewAt(PROFILE, sp, vp, rm) };
+        if (!rm) {
+          v.scale *= 1 + breathe;
+          v.cx += (sx * 18) / v.scale;
+        }
+        view = v;
+        rendererRef.current?.setView(v);
+        rendererRef.current?.draw();
+      } else {
+        // Vídeo
+        if (cache) {
+          cache.setWant(frameIndex(vt, C.frames, lowPower ? 2 : 1));
+          cache.setFocus(focusXAt(sp));
+        }
+        // Cámara: empuje inicial, respiración en las mesetas y parallax del puntero.
+        const vpush = ease(seg(sp, 0.05, 0.2));
+        const camT = rm
+          ? "none"
+          : `translate3d(${-sx * 18}px, ${-sy * 12 + (1 - vpush) * H * 0.06}px, 0) scale(${1 + 0.02 * (1 - vpush) + breathe})`;
+        for (const c of cam) c.style.transform = camT;
       }
       const shown = plates ? -1 : (cache?.shown ?? -1);
 
-      // Cámara: empuje inicial, respiración en las mesetas y parallax del puntero.
-      const vpush = ease(seg(sp, 0.05, 0.2));
-      let breathe = 0;
-      for (const [p0, p1] of STATIONS) breathe = Math.max(breathe, Math.sin(Math.PI * seg(sp, p0 - 0.02, p1 + 0.02)) * 0.02);
-      const camT = rm
-        ? "none"
-        : `translate3d(${-sx * 18}px, ${-sy * 12 + (1 - vpush) * H * 0.06}px, 0) scale(${1 + 0.02 * (1 - vpush) + breathe})`;
-      for (const c of cam) c.style.transform = camT;
-
-      // Relevo del hero y plates de estación.
-      if (plates) {
+      // Relevo del hero y plates de estación (solo en la película).
+      if (profile) {
+        // Nada: el perfil no tiene hero ni plates.
+      } else if (plates) {
         if (canvas) canvas.style.visibility = "hidden";
         const onHero = sp < 0.17;
-        heroImg.style.opacity = onHero ? "1" : "0";
+        heroImg!.style.opacity = onHero ? "1" : "0";
         const n = level - 1;
         if (plateStation !== n) {
           plateStation = n;
-          plateImg.src = asset(`/iceberg/plate-${n + 1}.webp`);
-          placeImg(plateImg, stationFits[n]);
+          plateImg!.src = asset(`/iceberg/plate-${n + 1}.webp`);
+          placeImg(plateImg!, stationFits[n]);
         }
-        plateImg.style.opacity = onHero ? "0" : "1";
-        cutoutBox.style.opacity = String(1 - seg(sp, 0.03, 0.06));
-        setVis(cutoutBox, sp < 0.06);
+        plateImg!.style.opacity = onHero ? "0" : "1";
+        cutoutBox!.style.opacity = String(1 - seg(sp, 0.03, 0.06));
+        setVis(cutoutBox!, sp < 0.06);
       } else {
         const ho = shown < 0 ? 0 : shown === 0 ? seg(sp, 0.03, 0.06) : 1;
-        heroImg.style.opacity = String(1 - ho);
-        setVis(heroImg, ho < 1);
-        cutoutBox.style.opacity = String(1 - ho);
-        setVis(cutoutBox, ho < 1);
+        heroImg!.style.opacity = String(1 - ho);
+        setVis(heroImg!, ho < 1);
+        cutoutBox!.style.opacity = String(1 - ho);
+        setVis(cutoutBox!, ho < 1);
         let n = -1;
         STATIONS.forEach(([p0, p1], i) => {
           if (sp > p0 - 0.03 && sp < p1 + 0.03) n = i;
         });
         if (n >= 0 && plateStation !== n) {
           plateStation = n;
-          plateImg.style.opacity = "0";
-          plateImg.src = asset(`/iceberg/plate-${n + 1}.webp`);
-          placeImg(plateImg, stationFits[n]);
+          plateImg!.style.opacity = "0";
+          plateImg!.src = asset(`/iceberg/plate-${n + 1}.webp`);
+          placeImg(plateImg!, stationFits[n]);
         }
         if (n >= 0 && n < 4 && sp > STATIONS[n][0] && !preloaded.has(n + 1)) {
           preloaded.add(n + 1);
@@ -452,8 +601,8 @@ export default function DescentJourney({ operations, locale }: Props) {
         }
         const [p0, p1] = n >= 0 ? STATIONS[n] : [0, 0];
         const po = n >= 0 && shown === C.stationFrames[n] ? Math.min(seg(sp, p0, p0 + 0.015), 1 - seg(sp, p1 - 0.015, p1)) : 0;
-        plateImg.style.opacity = String(po);
-        setVis(plateImg, po > 0);
+        plateImg!.style.opacity = String(po);
+        setVis(plateImg!, po > 0);
       }
 
       // Hero: titular, HUD, pie y pista.
@@ -462,9 +611,11 @@ export default function DescentJourney({ operations, locale }: Props) {
       heroCopy.style.filter = rm || h === 0 ? "" : `blur(${h * 14}px)`;
       heroCopy.style.opacity = String(1 - h);
       setVis(l0, h < 1);
-      const hudFade = rm ? 1 - h : 1 - seg(sp, 0.015, 0.06);
-      hud.style.opacity = String(hudFade);
-      hud.style.transform = rm ? "" : `translate3d(${sx * 26}px, ${sy * 18 - h * 40}px, 0)`;
+      if (hud) {
+        const hudFade = rm ? 1 - h : 1 - seg(sp, 0.015, 0.06);
+        hud.style.opacity = String(hudFade);
+        hud.style.transform = rm ? "" : `translate3d(${sx * 26}px, ${sy * 18 - h * 40}px, 0)`;
+      }
       const footFade = rm ? 1 - h : 1 - seg(sp, 0.008, 0.04);
       caption.style.opacity = String(footFade);
       hint.style.opacity = String(footFade);
@@ -476,6 +627,19 @@ export default function DescentJourney({ operations, locale }: Props) {
         l1.style.setProperty("--pushed", `${pushed}px`);
       }
       setVis(l1, h < 1);
+
+      // Perfil: etiquetas N1…N5 junto a la silueta, mientras se ve la vista general.
+      if (bandsLayer && view) {
+        bandsLayer.style.opacity = String(1 - h);
+        setVis(bandsLayer, h < 1);
+        if (h < 1) {
+          bandLabels.forEach((el, i) => {
+            const [x, y] = toScreen(PROFILE, view, vp, ZONE_ANCHORS[i].ix, ZONE_ANCHORS[i].iy);
+            el.style.transform = `translate3d(0, ${y}px, 0) translateY(-100%)`;
+            el.style.setProperty("--reach", `${Math.max(0, x - 6 - BAND_LEFT)}px`);
+          });
+        }
+      }
 
       // Témpanos que pasan junto a la cámara.
       const fp = seg(sp, 0.03, 0.18);
@@ -494,7 +658,7 @@ export default function DescentJourney({ operations, locale }: Props) {
       }
 
       // Bruma sobre el agua.
-      mist.style.opacity = String(1 - seg(sp, 0.3, 0.34));
+      if (mist) mist.style.opacity = String(1 - seg(sp, 0.3, 0.34));
 
       // Visión (durante la aproximación).
       const vIn = rm ? (sp > 0.09 && sp < 0.18 ? 1 : 0) : seg(sp, 0.07, 0.13);
@@ -536,7 +700,8 @@ export default function DescentJourney({ operations, locale }: Props) {
           murk.style.setProperty("--murk-hi", mixColor(air.bg, "#ffffff", 0.12));
         }
         murk.style.opacity = String(fg);
-        murk.style.transform = rm ? "" : `translate3d(${(fg - 1) * 18 + sx * -10}vw, ${sy * -6}px, 0)`;
+        murk.style.transform =
+          rm || profile ? "" : `translate3d(${(fg - 1) * 18 + sx * -10}vw, ${sy * -6}px, 0)`;
       }
       setVis(murk, fg > 0);
 
@@ -571,11 +736,20 @@ export default function DescentJourney({ operations, locale }: Props) {
             useIcebergStore.getState().setSelectedOperation(null);
           }
         }
+        // En el perfil los dots siguen al encuadre: solo los del grupo que se ve.
+        if (view && tIn > 0 && tOut < 1) {
+          group.dots.forEach((btn, di) => {
+            const [x, y] = toScreen(PROFILE, view, vp, group.pos[di][0], group.pos[di][1]);
+            btn.style.left = `${x}px`;
+            btn.style.top = `${y}px`;
+          });
+        }
         const delta = 0.03 / (group.dots.length || 1);
         group.dots.forEach((btn, di) => {
           const k = rm ? (active ? 1 : 0) : seg(sp, p0 + di * delta, p0 + di * delta + 0.015);
           const s = k * (1 - tOut);
-          btn.style.transform = rm ? `scale(${s})` : `translate3d(${sx * -8}px, ${sy * -6}px, 0) scale(${s})`;
+          btn.style.transform =
+            rm || profile ? `scale(${s})` : `translate3d(${sx * -8}px, ${sy * -6}px, 0) scale(${s})`;
         });
       });
 
@@ -602,8 +776,11 @@ export default function DescentJourney({ operations, locale }: Props) {
       });
       setVis(feats, anyRow);
 
-      // Cruce de la línea de flotación.
-      const w = seg(vt, C.waterlineVt - 0.012, C.waterlineVt + 0.012);
+      // Cruce de la línea de flotación: en el perfil, cuando el centro del encuadre cruza la lámina.
+      const waterIy = view ? worldToImage(PROFILE, 0, view.cy)[1] : 0;
+      const w = view
+        ? seg(waterIy, PROFILE.waterline - 0.6 * PROFILE.k, PROFILE.waterline + 0.6 * PROFILE.k)
+        : seg(vt, C.waterlineVt - 0.012, C.waterlineVt + 0.012);
       splash.style.transform = `translateY(${(1 - w) * 140 - 20}%)`;
       splash.style.opacity = String(Math.sin(Math.PI * w) * 0.55);
       setVis(splash, !rm && w > 0 && w < 1);
@@ -613,10 +790,13 @@ export default function DescentJourney({ operations, locale }: Props) {
       atmo.style.setProperty("--vig", (air.vignette * 0.8).toFixed(3));
       atmo.style.setProperty("--grain", (air.grain * 3).toFixed(3));
       if (snow) {
-        const under = vt >= C.waterlineVt;
-        snow.update(dt, rm ? 0 : Math.round(air.particles * (lowPower ? 50 : 140)), (vt - lastVt) * H * 2.2, under && !rm);
+        const under = view ? waterIy > PROFILE.waterline : vt >= C.waterlineVt;
+        // Lo que sube la escena en px: el avance del vídeo o el descenso del encuadre.
+        const rise = view ? (lastCy === null ? 0 : (lastCy - view.cy) * view.scale) : (vt - lastVt) * H * 2.2;
+        snow.update(dt, rm ? 0 : Math.round(air.particles * (lowPower ? 50 : 140)), rise, under && !rm);
       }
       lastVt = vt;
+      lastCy = view ? view.cy : null;
 
       // Store: el raíl, el panel y el botón de subir lo leen de aquí.
       const store = useIcebergStore.getState();
@@ -649,7 +829,7 @@ export default function DescentJourney({ operations, locale }: Props) {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
     };
-  }, [orientation, plates, reducedMotion, lowPower, noHover, total]);
+  }, [orientation, profile, plates, reducedMotion, lowPower, noHover, total, progressTarget]);
 
   const crop = (key: "fl1" | "fl3") => {
     const [x, y, w, h] = C.floeCrops[key];
@@ -664,7 +844,12 @@ export default function DescentJourney({ operations, locale }: Props) {
   const cutoutMask = `linear-gradient(90deg, transparent ${m0}%, #000 ${m1}%, #000 ${m2}%, transparent ${m3}%)`;
 
   return (
-    <div ref={rootRef} className={`${styles.descent} ${reducedMotion ? styles.still : ""}`} data-focus="0">
+    <div
+      ref={rootRef}
+      className={`${styles.descent} ${reducedMotion ? styles.still : ""}`}
+      data-focus="0"
+      data-mode={profile ? "profile" : "film"}
+    >
       <section ref={storyRef} id="story" className={styles.story}>
         <div
           ref={stageRef}
@@ -675,25 +860,31 @@ export default function DescentJourney({ operations, locale }: Props) {
             }
           }}
         >
-          {/* 1 · Cámara: canvas del vídeo, plates de alta resolución y bruma */}
+          {/* 1 · Cámara: el perfil en canvas (vertical) o el canvas del vídeo, plates y bruma (horizontal) */}
           <div className={styles.cam} data-cam>
-            <canvas ref={canvasRef} aria-hidden />
-            {/* eslint-disable-next-line @next/next/no-img-element -- posición en px con coverFit; next/image no casaría con el canvas */}
-            <img data-r="plate" className={styles.plate} alt="" aria-hidden style={{ opacity: 0 }} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              data-r="hero"
-              className={styles.plate}
-              src={asset("/iceberg/hero.webp")}
-              alt=""
-              aria-hidden
-              fetchPriority="high"
-            />
-            <div data-r="mist" className={styles.mist} />
+            {profile ? (
+              <canvas key="profile" ref={profileRef} data-r="profile" aria-hidden />
+            ) : (
+              <>
+                <canvas key="film" ref={canvasRef} aria-hidden />
+                {/* eslint-disable-next-line @next/next/no-img-element -- posición en px con coverFit; next/image no casaría con el canvas */}
+                <img data-r="plate" className={styles.plate} alt="" aria-hidden style={{ opacity: 0 }} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  data-r="hero"
+                  className={styles.plate}
+                  src={asset("/iceberg/hero.webp")}
+                  alt=""
+                  aria-hidden
+                  fetchPriority="high"
+                />
+                <div data-r="mist" className={styles.mist} />
+              </>
+            )}
           </div>
 
           {/* 2 · Vídeo fuente: diminuto pero dentro del viewport (Chrome Android pausa los de fuera) */}
-          {!plates && <video ref={videoRef} className={styles.video} muted playsInline aria-hidden />}
+          {!profile && !plates && <video ref={videoRef} className={styles.video} muted playsInline aria-hidden />}
 
           {/* 3–5 · Nieve, viñeta + grano y banco de bruma */}
           <canvas ref={snowRef} className={styles.snow} aria-hidden />
@@ -716,32 +907,51 @@ export default function DescentJourney({ operations, locale }: Props) {
             </div>
           </div>
 
+          {/* 6b · Perfil: códigos de nivel (N1…N5) junto a la silueta de la vista general. Los nombres no
+              caben entre el borde y el hielo; salen en cada estación. */}
+          {profile && (
+            <div data-r="bands" className={styles.bands} aria-hidden>
+              {LEVEL_NUMBERS.map((n) => (
+                <span key={n} data-band className={styles.bandLbl} style={{ color: ICEBERG_LEVELS[n - 1].labelColor }}>
+                  {t("levelCode", { level: n })}
+                </span>
+              ))}
+            </div>
+          )}
+
           {/* 7 · Recorte frontal: los picos por delante del titular */}
-          <div data-r="camf" className={`${styles.cam} ${styles.camF}`} data-cam>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              data-r="cutout"
-              className={styles.plate}
-              src={asset("/iceberg/hero-cutout.webp")}
-              alt=""
-              aria-hidden
-              style={{ WebkitMaskImage: cutoutMask, maskImage: cutoutMask }}
-            />
-          </div>
+          {!profile && (
+            <div data-r="camf" className={`${styles.cam} ${styles.camF}`} data-cam>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                data-r="cutout"
+                className={styles.plate}
+                src={asset("/iceberg/hero-cutout.webp")}
+                alt=""
+                aria-hidden
+                style={{ WebkitMaskImage: cutoutMask, maskImage: cutoutMask }}
+              />
+            </div>
+
+          )}
 
           {/* 8 · Témpanos */}
-          <div className={`${styles.floe} ${styles.fl1}`} style={fl1.box} data-floe data-x="-0.4" data-y="0.8" data-depth="1.3">
-            <div className={styles.bob}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset("/iceberg/floes.webp")} alt="" aria-hidden style={fl1.img} />
-            </div>
-          </div>
-          <div className={`${styles.floe} ${styles.fl3}`} style={fl3.box} data-floe data-x="1" data-y="0.7" data-depth="1.8">
-            <div className={styles.bob}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset("/iceberg/floes.webp")} alt="" aria-hidden style={fl3.img} />
-            </div>
-          </div>
+          {!profile && (
+            <>
+              <div className={`${styles.floe} ${styles.fl1}`} style={fl1.box} data-floe data-x="-0.4" data-y="0.8" data-depth="1.3">
+                <div className={styles.bob}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={asset("/iceberg/floes.webp")} alt="" aria-hidden style={fl1.img} />
+                </div>
+              </div>
+              <div className={`${styles.floe} ${styles.fl3}`} style={fl3.box} data-floe data-x="1" data-y="0.7" data-depth="1.8">
+                <div className={styles.bob}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={asset("/iceberg/floes.webp")} alt="" aria-hidden style={fl3.img} />
+                </div>
+              </div>
+            </>
+          )}
 
           {/* 9 · Dots: misma caja y transformación que la cámara, pegados al hielo */}
           <div className={`${styles.cam} ${styles.camD}`} data-cam>
@@ -756,14 +966,16 @@ export default function DescentJourney({ operations, locale }: Props) {
 
           {/* 10 · L1: HUD, pie y pista del hero */}
           <div data-r="l1" className={styles.layer}>
-            <div data-r="hud" className={styles.hud}>
-              <span className={styles.cross} aria-hidden />
-              <span className={`${styles.chip} ${styles.chipSurface}`}>{t("hudLevel")}</span>
-              <pre className={styles.hudPre}>
-                {`${t("hudFiles").padEnd(8)}${total}\n${t("hudAccess").padEnd(8)}${t("hudPublic")}`}
-              </pre>
-              <span className={styles.hudFrame} aria-hidden />
-            </div>
+            {!profile && (
+              <div data-r="hud" className={styles.hud}>
+                <span className={styles.cross} aria-hidden />
+                <span className={`${styles.chip} ${styles.chipSurface}`}>{t("hudLevel")}</span>
+                <pre className={styles.hudPre}>
+                  {`${t("hudFiles").padEnd(8)}${total}\n${t("hudAccess").padEnd(8)}${t("hudPublic")}`}
+                </pre>
+                <span className={styles.hudFrame} aria-hidden />
+              </div>
+            )}
             <p data-r="caption" className={styles.caption}>
               {t("caption")}
             </p>
@@ -844,15 +1056,24 @@ export default function DescentJourney({ operations, locale }: Props) {
               {LEVEL_NUMBERS.map((n) => (
                 <Link key={n} href={`/${locale}/catalog/?level=${n}`} className={styles.feat} data-feat>
                   <span>{String(n).padStart(2, "0")}</span>
-                  <span>{t("levelRow", { name: levelName(n), classification: tIceberg(`levels.${n}`) })}</span>
+                  <span>
+                    <span className={styles.featFull}>
+                      {t("levelRow", { name: levelName(n), classification: tIceberg(`levels.${n}`) })}
+                    </span>
+                    {/* Alineadas con su franja (perfil) solo cabe el nombre. */}
+                    <span className={styles.featShort}>{levelName(n)}</span>
+                  </span>
                   <span>{byLevel[n].length}</span>
                   <span aria-hidden>→</span>
+                  <i className={styles.leader} aria-hidden />
                 </Link>
               ))}
             </nav>
           </div>
 
           <div data-r="splash" className={styles.splash} aria-hidden />
+          {/* Mide --fold (la barra del navegador) para colocar las filas del final */}
+          <div data-r="fold" className={styles.foldProbe} aria-hidden />
 
           {/* 11 · Expediente, raíl de profundidad y subir */}
           <ClassifiedPanel operations={operations} />
