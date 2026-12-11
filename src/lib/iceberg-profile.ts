@@ -11,7 +11,7 @@
 // - pantalla: px CSS del escenario.
 
 import { ICEBERG_LEVELS } from "../components/iceberg/constants";
-import type { Pt } from "./iceberg-descent";
+import { STATIONS, ease, lerp, seg, type Pt } from "./iceberg-descent";
 
 export interface ProfileCalibration {
   seed: number;
@@ -70,4 +70,196 @@ export function backgroundStops(
   }
   stops.push([cal.height, ABYSS]);
   return stops;
+}
+
+/* ─── Cámara ───────────────────────────────────────────────────────────── */
+
+/** Encuadre: centro en mundo y px CSS por unidad. */
+export interface View {
+  cx: number;
+  cy: number;
+  scale: number;
+}
+
+export interface Viewport {
+  w: number;
+  h: number;
+}
+
+/** El móvil de referencia con el que se afinan los encuadres. */
+export const REF_VIEWPORT: Viewport = { w: 390, h: 844 };
+/** Franja derecha que ocupa el minimapa. */
+export const RAIL_GUTTER = 56;
+/** Ventana de los dots: x ∈ [left, w − RAIL_GUTTER], y ∈ [top·h, bottom·h]. */
+export const DOT_WINDOW = { left: 16, top: 0.49, bottom: 0.92 } as const;
+/** Separación mínima entre dots, en px CSS. */
+export const PORTRAIT_MIN_DIST = 46;
+/** Margen de la región respecto al borde del hielo y de la ventana, en px CSS. */
+const DOT_INSET = 14;
+/** Filas más estrechas que esto (después del margen) no entran en la región. */
+const MIN_ROW = 40;
+/** Paso entre filas de la región, en px de imagen. */
+const ROW_STEP = 6;
+/** Cielo sobre la punta en la vista general, en unidades. */
+const OVERVIEW_SKY = 0.6;
+
+/**
+ * Encuadres de referencia de cada estación (390×844): el zoom mínimo con el
+ * que caben los dots del nivel a 46 px. Los genera
+ * `scripts/render-descent/tune-profile.ts`; no se editan a mano.
+ */
+export const PROFILE_FRAMES: readonly View[] = [
+  { cx: 0.3535, cy: 4.2192, scale: 51.155 },
+  { cx: 0.1882, cy: 1.3161, scale: 46.527 },
+  { cx: 0.2409, cy: -3.158, scale: 29.907 },
+  { cx: 0.4906, cy: -8.8371, scale: 23.361 },
+  { cx: 0.7307, cy: -15.8458, scale: 42.928 },
+];
+
+export function toScreen(cal: Frame, view: View, vp: Viewport, ix: number, iy: number): Pt {
+  const [x, y] = imageToWorld(cal, ix, iy);
+  return [vp.w / 2 + (x - view.cx) * view.scale, vp.h / 2 - (y - view.cy) * view.scale];
+}
+
+function fromScreen(cal: Frame, view: View, vp: Viewport, sx: number, sy: number): Pt {
+  return worldToImage(cal, view.cx + (sx - vp.w / 2) / view.scale, view.cy - (sy - vp.h / 2) / view.scale);
+}
+
+/** Corte de la horizontal `iy` con el polígono: del x mínimo al máximo, o null. */
+export function rowExtent(outline: readonly Pt[], iy: number): [number, number] | null {
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [xi, yi] = outline[i];
+    const [xj, yj] = outline[j];
+    if (yi > iy !== yj > iy) {
+      const x = xi + ((iy - yi) * (xj - xi)) / (yj - yi);
+      min = Math.min(min, x);
+      max = Math.max(max, x);
+    }
+  }
+  return min <= max ? [min, max] : null;
+}
+
+const regionCache = new WeakMap<ProfileCalibration, Pt[][]>();
+
+/**
+ * Región de los dots del nivel, en px de imagen: el hielo de su zona que cae
+ * en la ventana de dots del encuadre, encogido 14 px de pantalla por cada lado.
+ */
+export function profileRegion(
+  cal: ProfileCalibration,
+  level: number,
+  frame: View = PROFILE_FRAMES[level - 1],
+  vp: Viewport = REF_VIEWPORT,
+): Pt[] {
+  const isDefault = frame === PROFILE_FRAMES[level - 1] && vp === REF_VIEWPORT;
+  const cached = isDefault ? regionCache.get(cal)?.[level - 1] : undefined;
+  if (cached) return cached;
+
+  const [bandTop, bandBottom] = cal.bands[level - 1];
+  const [winLeft, winTop] = fromScreen(cal, frame, vp, DOT_WINDOW.left, DOT_WINDOW.top * vp.h);
+  const [winRight, winBottom] = fromScreen(cal, frame, vp, vp.w - RAIL_GUTTER, DOT_WINDOW.bottom * vp.h);
+  const px = cal.k / frame.scale; // px de imagen por px de pantalla
+  const inset = DOT_INSET * px;
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  for (let iy = Math.ceil(Math.max(bandTop, winTop)); iy <= Math.min(bandBottom, winBottom); iy += ROW_STEP) {
+    const row = rowExtent(cal.outline, iy);
+    if (!row) continue;
+    const xl = Math.max(winLeft, row[0]);
+    const xr = Math.min(winRight, row[1]);
+    if (xr - xl < 2 * inset + MIN_ROW * px) continue;
+    left.push([Math.round(xl + inset), iy]);
+    right.push([Math.round(xr - inset), iy]);
+  }
+  const region = [...left, ...right.reverse()];
+
+  if (isDefault) {
+    const all = regionCache.get(cal) ?? [];
+    all[level - 1] = region;
+    regionCache.set(cal, all);
+  }
+  return region;
+}
+
+/** Separación mínima de los dots del nivel, en px de imagen. */
+export function profileMinDist(cal: Pick<ProfileCalibration, "k">, level: number): number {
+  return (PORTRAIT_MIN_DIST * cal.k) / PROFILE_FRAMES[level - 1].scale;
+}
+
+/** Encuadra `box` (px de imagen) en el rectángulo de pantalla `area`, sin pasar de `maxScale`. */
+function fitBox(
+  cal: Frame,
+  vp: Viewport,
+  [x0, y0, x1, y1]: readonly [number, number, number, number],
+  [ax0, ay0, ax1, ay1]: readonly [number, number, number, number],
+  maxScale: number,
+): View {
+  const scale = Math.min(maxScale, ((ax1 - ax0) * cal.k) / (x1 - x0), ((ay1 - ay0) * cal.k) / (y1 - y0));
+  const [xc, yc] = imageToWorld(cal, (x0 + x1) / 2, (y0 + y1) / 2);
+  return {
+    cx: xc - ((ax0 + ax1) / 2 - vp.w / 2) / scale,
+    cy: yc + ((ay0 + ay1) / 2 - vp.h / 2) / scale,
+    scale,
+  };
+}
+
+function bbox(points: readonly Pt[]): [number, number, number, number] {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+/** Encuadre de la estación en cualquier viewport: la región de referencia entera en la ventana de dots. */
+export function stationView(cal: ProfileCalibration, level: number, vp: Viewport): View {
+  const frame = PROFILE_FRAMES[level - 1];
+  const area = [DOT_WINDOW.left, DOT_WINDOW.top * vp.h, vp.w - RAIL_GUTTER, DOT_WINDOW.bottom * vp.h] as const;
+  return fitBox(cal, vp, bbox(profileRegion(cal, level)), area, Math.min(frame.scale, cal.k / 2));
+}
+
+/** El iceberg entero (con un poco de cielo): centrado al entrar, a la derecha al salir. */
+export function overviewView(cal: ProfileCalibration, vp: Viewport, place: "center" | "right"): View {
+  const [x0, y0, x1, y1] = bbox(cal.outline);
+  const area =
+    place === "center"
+      ? ([24, 0.27 * vp.h, vp.w - 72, 0.86 * vp.h] as const)
+      : ([0.56 * vp.w, 0.24 * vp.h, vp.w - 64, 0.94 * vp.h] as const);
+  return fitBox(cal, vp, [x0, y0 - OVERVIEW_SKY * cal.k, x1, y1], area, cal.k / 2);
+}
+
+/** Claves de la cámara: [p0, p1, encuadre]. Entre ellas, la cámara viaja. */
+function cameraKeys(cal: ProfileCalibration, vp: Viewport): [number, number, View][] {
+  return [
+    [0, 0.05, overviewView(cal, vp, "center")],
+    ...STATIONS.map(([p0, p1], i): [number, number, View] => [p0, p1, stationView(cal, i + 1, vp)]),
+    [0.92, 1, overviewView(cal, vp, "right")],
+  ];
+}
+
+/**
+ * Encuadre para un progreso de scroll. En las estaciones la cámara se queda
+ * quieta; entre ellas el centro avanza en línea y la escala en logaritmo, con
+ * un leve alejamiento a mitad de camino entre estaciones. Con `reduced`, solo
+ * los encuadres clave, cambiando a mitad de cada tramo.
+ */
+export function viewAt(cal: ProfileCalibration, sp: number, vp: Viewport, reduced = false): View {
+  const keys = cameraKeys(cal, vp);
+  for (let i = 0; i < keys.length; i++) {
+    const [p0, p1, view] = keys[i];
+    if (sp <= p1 || i === keys.length - 1) {
+      if (sp >= p0 || i === 0) return view;
+      const [, a1, from] = keys[i - 1];
+      if (reduced) return sp < (a1 + p0) / 2 ? from : view;
+      const t = ease(seg(sp, a1, p0));
+      const betweenStations = i > 1 && i < keys.length - 1;
+      const dip = betweenStations ? 1 - 0.2 * Math.sin(Math.PI * t) : 1;
+      return {
+        cx: lerp(from.cx, view.cx, t),
+        cy: lerp(from.cy, view.cy, t),
+        scale: Math.exp(lerp(Math.log(from.scale), Math.log(view.scale), t)) * dip,
+      };
+    }
+  }
+  return keys[keys.length - 1][2];
 }
