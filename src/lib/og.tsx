@@ -153,16 +153,10 @@ export async function homeImage(locale: string, operationCount: number): Promise
           </div>
         </div>
 
-        {/* El pato, recortado para que ocupe la columna derecha a toda altura. */}
-        <div style={{ position: "relative", display: "flex", flex: 1, overflow: "hidden" }}>
+        {/* El pato del logo de la cabecera (284×321), centrado en la columna derecha. */}
+        <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", paddingRight: 40 }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- satori solo entiende <img> */}
-          <img
-            src={publicImage("lucid-psyduck.png")}
-            width={1060}
-            height={578}
-            style={{ position: "absolute", left: -290, top: 36 }}
-            alt=""
-          />
+          <img src={publicImage("logo.png")} width={354} height={400} alt="" />
         </div>
       </div>
     ),
