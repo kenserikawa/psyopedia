@@ -68,6 +68,23 @@ test("las imágenes OG son ficheros PNG reales", () => {
   }
 });
 
+test("todas las páginas llevan el pato como icono, bajo el basePath", () => {
+  for (const page of ["en/index.html", "es/iceberg/index.html", "es/catalog/index.html", "404.html"]) {
+    const html = read(page);
+    assert.match(html, new RegExp(`<link rel="icon" href="${BASE_PATH}/favicon\\.ico[?"]`), `${page}: favicon.ico`);
+    assert.match(html, new RegExp(`<link rel="icon" href="${BASE_PATH}/icon\\.png[?"][^>]*type="image/png"`), `${page}: icon.png`);
+    assert.match(html, new RegExp(`<link rel="apple-touch-icon" href="${BASE_PATH}/apple-icon\\.png[?"]`), `${page}: apple-icon.png`);
+  }
+  for (const relative of ["icon.png", "apple-icon.png"]) {
+    assert.ok(fs.readFileSync(path.join(OUT, relative)).subarray(0, 8).equals(PNG_SIGNATURE), `${relative} no es PNG`);
+  }
+  // Cabecera ICO: tipo 1 y, por entrada, el ancho en el byte 0 (0 = 256 px). Las pestañas piden 16 y 32.
+  const ico = fs.readFileSync(path.join(OUT, "favicon.ico"));
+  assert.equal(ico.readUInt16LE(2), 1, "favicon.ico no es un ICO");
+  const widths = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i] || 256);
+  assert.ok(widths.includes(16) && widths.includes(32), `favicon.ico: ${widths.join(", ")}`);
+});
+
 test("las páginas enlazan su imagen OG", () => {
   assert.ok(read("en/catalog/mkultra/index.html").includes(`${SITE_URL}/og/en/catalog/mkultra.png`));
   assert.ok(read("es/catalog/operacion-paperclip/index.html").includes(`${SITE_URL}/og/es/catalog/operacion-paperclip.png`));
