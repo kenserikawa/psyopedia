@@ -83,3 +83,27 @@ test("en la raíz el meta refresh solo actúa sin JavaScript y nada bloquea el s
   const stylesheet = html.search(/<link[^>]+rel="stylesheet"/i);
   assert.ok(stylesheet === -1 || stylesheet > script, "una hoja de estilos bloquea el script de idioma");
 });
+
+// ─── Rediseño zenkit (docs/superpowers/plans/2026-12-11-rediseno-zenkit.md) ───
+
+test("la cabecera es fija en el sitio y estática en el iceberg", () => {
+  const header = (rel: string) => read(rel).match(/<header[^>]*>/)?.[0] ?? "";
+  assert.match(header("es/index.html"), /\bsticky\b/);
+  assert.doesNotMatch(header("es/iceberg/index.html"), /\bsticky\b/);
+});
+
+test("cada página localizada tiene un solo h1 y el enlace para saltar al contenido", () => {
+  for (const rel of ["en/index.html", "es/catalog/index.html", "es/catalog/operacion-paperclip/index.html", "en/legal/terms/index.html"]) {
+    const html = read(rel);
+    assert.equal(html.match(/<h1[\s>]/g)?.length, 1, rel);
+    assert.ok(html.includes('href="#main"') && html.includes('id="main"'), rel);
+  }
+});
+
+test("la ficha en español no deja textos fijos en inglés", () => {
+  const html = read("es/catalog/operacion-paperclip/index.html");
+  for (const english of ["Actors:", "Targets:", "Very High", "Leaked Document", "Iceberg Level"]) {
+    assert.ok(!html.includes(english), english);
+  }
+  assert.ok(html.includes("Actores") && html.includes("Credibilidad"));
+});
