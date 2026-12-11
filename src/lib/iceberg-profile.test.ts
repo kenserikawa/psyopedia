@@ -2,8 +2,26 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { loadContent } from "./content/load";
+import { STATIONS, placeDots } from "./iceberg-descent";
 import calibration from "./iceberg-profile.calibration.json";
-import { backgroundStops, imageToWorld, worldToImage, type ProfileCalibration } from "./iceberg-profile";
+import {
+  DOT_WINDOW,
+  RAIL_GUTTER,
+  backgroundStops,
+  imageToWorld,
+  overviewView,
+  profileMinDist,
+  profileRegion,
+  rowExtent,
+  stationView,
+  toScreen,
+  viewAt,
+  worldToImage,
+  type ProfileCalibration,
+  type View,
+  type Viewport,
+} from "./iceberg-profile";
 
 const cal = calibration as unknown as ProfileCalibration;
 const PUBLIC = path.join(process.cwd(), "public/iceberg");
@@ -64,4 +82,131 @@ test("calibración del perfil coherente", () => {
   // Silueta dentro de la imagen.
   assert.ok(cal.outline.length >= 20);
   for (const [x, y] of cal.outline) assert.ok(x >= 0 && x <= cal.width && y >= 0 && y <= cal.height, `${x},${y}`);
+});
+
+const VPS: Viewport[] = [
+  [360, 640],
+  [375, 667],
+  [390, 844],
+  [430, 932],
+  [768, 1024],
+].map(([w, h]) => ({ w, h }));
+const TOL = 1;
+
+/** Dentro de la ventana de dots del viewport, con 1 px de tolerancia. */
+function inDotWindow([x, y]: [number, number], vp: Viewport): boolean {
+  return (
+    x >= DOT_WINDOW.left - TOL &&
+    x <= vp.w - RAIL_GUTTER + TOL &&
+    y >= DOT_WINDOW.top * vp.h - TOL &&
+    y <= DOT_WINDOW.bottom * vp.h + TOL
+  );
+}
+
+test("profileRegion: dentro de su zona y sobre el hielo", () => {
+  for (let n = 1; n <= 5; n++) {
+    const region = profileRegion(cal, n);
+    assert.ok(region.length >= 6, `nivel ${n}: región de ${region.length} vértices`);
+    const [top, bottom] = cal.bands[n - 1];
+    for (const [x, y] of region) {
+      assert.ok(y >= top - TOL && y <= bottom + TOL, `nivel ${n}: y ${y} fuera de [${top}, ${bottom}]`);
+      const row = rowExtent(cal.outline, y);
+      assert.ok(row, `nivel ${n}: la fila ${y} no corta el hielo`);
+      assert.ok(x >= row[0] - TOL && x <= row[1] + TOL, `nivel ${n}: x ${x} fuera del hielo [${row[0]}, ${row[1]}]`);
+    }
+  }
+});
+
+test("el contenido real cabe en cada región sin relajar 46 px", () => {
+  const store = loadContent(path.join(process.cwd(), "content"));
+  for (let n = 1; n <= 5; n++) {
+    const ops = store.summaries.filter((op) => op.icebergLevel === n);
+    const { dots, relaxed } = placeDots(ops, profileRegion(cal, n), profileMinDist(cal, n), `level-${n}`);
+    assert.equal(dots.length, ops.length, `nivel ${n}`);
+    assert.equal(relaxed, false, `nivel ${n}: la región se queda pequeña para 46 px`);
+  }
+});
+
+test("estaciones: la región cae en la ventana de dots en todos los viewports", () => {
+  for (const vp of VPS) {
+    for (let n = 1; n <= 5; n++) {
+      const view = stationView(cal, n, vp);
+      for (const [ix, iy] of profileRegion(cal, n)) {
+        const p = toScreen(cal, view, vp, ix, iy);
+        assert.ok(inDotWindow(p, vp), `${vp.w}×${vp.h} nivel ${n}: ${p.map((v) => v.toFixed(1))} fuera de la ventana`);
+      }
+    }
+  }
+});
+
+test("vista general: el iceberg entero", () => {
+  for (const vp of VPS) {
+    const check = (view: View, [x0, x1]: [number, number], [y0, y1]: [number, number], what: string) => {
+      for (const [ix, iy] of cal.outline) {
+        const [x, y] = toScreen(cal, view, vp, ix, iy);
+        assert.ok(
+          x >= x0 - TOL && x <= x1 + TOL && y >= y0 - TOL && y <= y1 + TOL,
+          `${vp.w}×${vp.h} ${what}: ${x.toFixed(1)},${y.toFixed(1)} fuera`,
+        );
+      }
+    };
+    check(viewAt(cal, 0, vp), [24, vp.w - 72], [0.27 * vp.h, 0.86 * vp.h], "sp 0");
+    check(viewAt(cal, 1, vp), [0.56 * vp.w, vp.w - 64], [0.24 * vp.h, 0.94 * vp.h], "sp 1");
+    assert.deepEqual(viewAt(cal, 0, vp), overviewView(cal, vp, "center"));
+    assert.deepEqual(viewAt(cal, 1, vp), overviewView(cal, vp, "right"));
+  }
+});
+
+test("viewAt: mesetas planas", () => {
+  for (const vp of VPS) {
+    STATIONS.forEach(([p0, p1], i) => {
+      const a = viewAt(cal, p0, vp);
+      assert.deepEqual(a, stationView(cal, i + 1, vp), `${vp.w}×${vp.h} estación ${i + 1}`);
+      assert.deepEqual(viewAt(cal, (p0 + p1) / 2, vp), a);
+      assert.deepEqual(viewAt(cal, p1, vp), a);
+    });
+  }
+});
+
+test("viewAt: cy no sube entre la estación 1 y la 5", () => {
+  for (const vp of VPS) {
+    let prev = Infinity;
+    for (let sp = STATIONS[0][0]; sp <= STATIONS[4][1] + 1e-9; sp += 0.002) {
+      const { cy } = viewAt(cal, sp, vp);
+      assert.ok(cy <= prev + 1e-9, `${vp.w}×${vp.h}: cy sube en ${sp.toFixed(3)} (${prev} → ${cy})`);
+      prev = cy;
+    }
+  }
+});
+
+test("viewAt: nunca pasa de k/2", () => {
+  for (const vp of VPS) {
+    for (const reduced of [false, true]) {
+      for (let i = 0; i <= 200; i++) {
+        const v = viewAt(cal, i * 0.005, vp, reduced);
+        assert.ok(v.scale > 0 && v.scale <= cal.k / 2 + 1e-9, `${vp.w}×${vp.h} sp ${i * 0.005}: escala ${v.scale}`);
+      }
+    }
+  }
+});
+
+test("viewAt reducido: solo encuadres clave", () => {
+  for (const vp of VPS) {
+    const keys = [
+      overviewView(cal, vp, "center"),
+      ...[1, 2, 3, 4, 5].map((n) => stationView(cal, n, vp)),
+      overviewView(cal, vp, "right"),
+    ];
+    for (let i = 0; i <= 500; i++) {
+      const v = viewAt(cal, i * 0.002, vp, true);
+      assert.ok(
+        keys.some((k) => k.cx === v.cx && k.cy === v.cy && k.scale === v.scale),
+        `${vp.w}×${vp.h} sp ${i * 0.002}: vista intermedia`,
+      );
+    }
+    assert.deepEqual(viewAt(cal, 0.12, vp, true), keys[0]);
+    assert.deepEqual(viewAt(cal, 0.13, vp, true), keys[1]);
+    assert.deepEqual(viewAt(cal, 0.88, vp, true), keys[5]);
+    assert.deepEqual(viewAt(cal, 0.9, vp, true), keys[6]);
+  }
 });
