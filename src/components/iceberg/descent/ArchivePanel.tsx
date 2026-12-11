@@ -12,9 +12,6 @@ export interface ArchiveStats {
   eras: number;
 }
 
-// La mono del sitio (--font-label, IBM Plex Mono); font-mono sería Geist Mono, que no se carga.
-const MONO = { fontFamily: "var(--font-label)" };
-
 /**
  * Panel claro que sube sobre el final del descenso. Es de servidor: el
  * contenido y las cifras llegan en el HTML aunque no cargue el JS.
@@ -41,17 +38,14 @@ export default async function ArchivePanel({ locale, stats }: { locale: string; 
     >
       <div className="flex flex-wrap items-end justify-between gap-10">
         <div>
-          <span
-            style={MONO}
-            className="inline-flex h-[22px] items-center rounded-[2px] bg-[#0a1628] px-[9px] text-[10.5px] uppercase tracking-[0.16em] text-[#e4f4ff] dark:bg-[#e4f4ff] dark:text-[#0a1628]"
-          >
+          <span className="inline-flex h-[22px] items-center rounded-[2px] bg-[#0a1628] px-[9px] text-[11px] tracking-[0.16em] text-[#e4f4ff] dark:bg-[#e4f4ff] dark:text-[#0a1628]">
             {t("archiveChip")}
           </span>
-          <h2 className="mt-5 max-w-[640px] text-[clamp(36px,4vw,60px)] font-medium leading-none tracking-[-0.02em]">
+          <h2 className="mt-5 max-w-[640px] text-balance text-[clamp(28px,3.6vw,52px)] font-medium leading-[1.05] tracking-[-0.02em]">
             {t("archiveTitle")}
           </h2>
         </div>
-        <p className="max-w-[360px] text-base text-muted-foreground">{t("archiveBody")}</p>
+        <p className="max-w-[380px] text-[14px] leading-relaxed text-muted-foreground">{t("archiveBody")}</p>
       </div>
 
       <div className="mt-[54px] grid grid-cols-1 gap-[14px] md:grid-cols-3">
@@ -67,7 +61,7 @@ export default async function ArchivePanel({ locale, stats }: { locale: string; 
             />
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(4,9,16,.45),transparent_35%,transparent_55%,rgba(4,9,16,.8))]" />
             <div className="absolute inset-x-[18px] top-[18px] flex items-center justify-between">
-              <span style={MONO} className="text-[10.5px] uppercase tracking-[0.14em]">
+              <span className="text-[11px] tracking-[0.14em]">
                 {t(`${card.key}Label`, { count: card.count })}
               </span>
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8fd8ff] text-[#0a1628] transition-transform duration-300 group-hover:-rotate-45 motion-reduce:transition-none">
@@ -75,10 +69,10 @@ export default async function ArchivePanel({ locale, stats }: { locale: string; 
               </span>
             </div>
             <div className="absolute inset-x-[18px] bottom-[18px]">
-              <h3 className="whitespace-pre-line text-[27px] font-medium leading-[1.05] tracking-[-0.01em]">
+              <h3 className="whitespace-pre-line text-[22px] font-medium leading-[1.1] tracking-[-0.01em]">
                 {t(`${card.key}Title`)}
               </h3>
-              <p className="max-h-0 overflow-hidden text-sm text-white/80 transition-[max-height,margin] duration-[600ms] group-hover:mt-2 group-hover:max-h-20 group-focus-visible:mt-2 group-focus-visible:max-h-20 [@media(hover:none)]:mt-2 [@media(hover:none)]:max-h-20">
+              <p className="max-h-0 overflow-hidden text-[13px] leading-relaxed text-white/80 transition-[max-height,margin] duration-[600ms] group-hover:mt-2 group-hover:max-h-28 group-focus-visible:mt-2 group-focus-visible:max-h-28 [@media(hover:none)]:mt-2 [@media(hover:none)]:max-h-28">
                 {t(`${card.key}Body`)}
               </p>
             </div>
@@ -89,7 +83,7 @@ export default async function ArchivePanel({ locale, stats }: { locale: string; 
       <dl className="mt-[60px] grid grid-cols-2 md:grid-cols-4">
         {figures.map((f) => (
           <div key={f.label} className="flex flex-col-reverse justify-end border-t border-border pt-[22px]">
-            <dt style={MONO} className="mt-2 text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+            <dt className="mt-2 text-[11px] tracking-[0.14em] text-muted-foreground">
               {f.label}
             </dt>
             <dd className="text-[48px] font-medium leading-none tracking-[-0.02em]">

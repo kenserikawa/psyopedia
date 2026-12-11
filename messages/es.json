@@ -96,6 +96,8 @@
       "out": "Alejar"
     },
     "goToLevel": "Ir al nivel {level}",
+    "depth": "Profundidad {percent}%",
+    "backToSurface": "Volver a la superficie",
     "descent": {
       "heroChip": "{count} expedientes · 5 niveles",
       "headline": "El iceberg de las psyops",

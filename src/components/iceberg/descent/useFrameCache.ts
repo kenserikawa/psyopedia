@@ -70,6 +70,10 @@ export class FrameCache {
       this.play();
     };
     v.addEventListener("loadeddata", onLoaded, { once: true });
+    // Un fallo de descodificación a mitad de la carga (pasa con decodificadores por
+    // hardware de algunos Android) deja el vídeo parado y el descenso en negro: mejor
+    // las plates. dispose() marca `disposed` antes de vaciar el src, así que no cuenta.
+    v.addEventListener("error", () => this.fail(), { once: true });
     v.src = this.opts.src;
     if (v.readyState >= 2) onLoaded();
   }

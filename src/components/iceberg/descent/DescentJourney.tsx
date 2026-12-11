@@ -562,7 +562,15 @@ export default function DescentJourney({ operations, locale }: Props) {
         const group = groups[i];
         if (!group) return;
         const active = sp >= p0 - 0.01 && sp <= p1 + 0.005;
-        if (group.el.inert === active) group.el.inert = !active;
+        if (group.el.inert === active) {
+          group.el.inert = !active;
+          // Al dejar la estación se cierra su expediente: en táctil la selección no
+          // caduca sola y la hoja taparía el resto del descenso.
+          const selected = useIcebergStore.getState().selectedOperationId;
+          if (!active && selected && group.dots.some((b) => b.dataset.hs === selected)) {
+            useIcebergStore.getState().setSelectedOperation(null);
+          }
+        }
         const delta = 0.03 / (group.dots.length || 1);
         group.dots.forEach((btn, di) => {
           const k = rm ? (active ? 1 : 0) : seg(sp, p0 + di * delta, p0 + di * delta + 0.015);
@@ -662,7 +670,7 @@ export default function DescentJourney({ operations, locale }: Props) {
           ref={stageRef}
           className={styles.stage}
           onPointerDown={(e) => {
-            if (!(e.target as Element).closest("[data-hs], a, button")) {
+            if (!(e.target as Element).closest("[data-hs], [data-dossier], a, button")) {
               useIcebergStore.getState().setSelectedOperation(null);
             }
           }}
