@@ -8,9 +8,10 @@ import type { Operation } from "@/lib/content/types";
 import { SITE_URL } from "@/lib/site";
 
 /*
- * Imágenes OG (1200×630) con la identidad del sitio: tinta sobre tono glaciar,
- * EB Garamond para los titulares y etiquetas mono de expediente. Se generan en
- * el build como ficheros .png (ver src/app/og/).
+ * Imágenes OG (1200×630) con la identidad del sitio: tinta sobre tono glaciar
+ * y todo el texto en mono y mayúsculas, como el informe desclasificado de la
+ * web (.report en globals.css). IBM Plex Mono hace de mono del sistema, que
+ * satori no puede leer. Se generan en el build como ficheros .png (ver src/app/og/).
  */
 
 const SIZE = { width: 1200, height: 630 };
@@ -38,6 +39,8 @@ const copyFor = (locale: string) => (locale === "es" ? COPY.es : COPY.en);
 
 type OgFont = { name: string; data: ArrayBuffer; weight: 400 | 500; style: "normal" };
 
+const MONO = "IBM Plex Mono";
+
 async function googleFont(family: string, weight: 400 | 500): Promise<OgFont> {
   const cssUrl = `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}:wght@${weight}`;
   const css = await (await fetch(cssUrl)).text();
@@ -51,11 +54,7 @@ async function googleFont(family: string, weight: 400 | 500): Promise<OgFont> {
 let fontsPromise: Promise<OgFont[]> | undefined;
 
 function ogFonts(): Promise<OgFont[]> {
-  fontsPromise ??= Promise.all([
-    googleFont("EB Garamond", 400),
-    googleFont("EB Garamond", 500),
-    googleFont("IBM Plex Mono", 500),
-  ]);
+  fontsPromise ??= Promise.all([googleFont(MONO, 400), googleFont(MONO, 500)]);
   return fontsPromise;
 }
 
@@ -75,8 +74,15 @@ function publicImage(file: string): string {
 
 // ─── Piezas comunes ───────────────────────────────────────────────────────
 
+// Texto de informe: la misma voz que .report (mayúsculas, interletra 0.04em).
+const report = {
+  fontFamily: MONO,
+  textTransform: "uppercase" as const,
+  letterSpacing: "0.04em",
+};
+
 const label = {
-  fontFamily: "IBM Plex Mono",
+  fontFamily: MONO,
   fontWeight: 500,
   fontSize: 18,
   letterSpacing: "0.14em",
@@ -111,7 +117,7 @@ export async function homeImage(locale: string, operationCount: number): Promise
           display: "flex",
           background: `linear-gradient(165deg, ${ICE} 0%, #f5fbff 48%, #ffffff 100%)`,
           color: INK,
-          fontFamily: "EB Garamond",
+          ...report,
         }}
       >
         <div
@@ -127,10 +133,10 @@ export async function homeImage(locale: string, operationCount: number): Promise
             <div style={{ ...label, display: "flex", background: INK, color: ICE, padding: "8px 14px", borderRadius: 3 }}>
               {copy.files(operationCount)}
             </div>
-            <div style={{ fontSize: 136, fontWeight: 500, letterSpacing: "-0.03em", lineHeight: 1, marginTop: 36 }}>
+            <div style={{ fontSize: 100, fontWeight: 500, letterSpacing: "-0.02em", lineHeight: 1, marginTop: 40 }}>
               Psyopedia
             </div>
-            <div style={{ fontSize: 36, lineHeight: 1.3, color: MUTED, marginTop: 24, maxWidth: 580 }}>
+            <div style={{ fontSize: 24, lineHeight: 1.5, color: MUTED, marginTop: 28, maxWidth: 580 }}>
               {copy.messages.home.subtitle}
             </div>
           </div>
@@ -172,12 +178,13 @@ export async function operationImage(operation: Operation, locale: string): Prom
   const level = operation.icebergLevel;
   const title = locale === "es" ? operation.titleEs : operation.title;
   const excerpt = locale === "es" ? operation.excerptEs : operation.excerpt;
-  const titleSize = title.length <= 24 ? 88 : title.length <= 44 ? 72 : 60;
+  // En mono cada carácter ocupa ~0.64em: hasta 20 caben en una línea a 64px; los más largos van a dos.
+  const titleSize = title.length <= 20 ? 64 : title.length <= 34 ? 52 : 44;
   const meta = [`${copy.level} ${level}`, enums.era[operation.era], enums.status[operation.status]].join(" · ");
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#ffffff", color: INK, fontFamily: "EB Garamond" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#ffffff", color: INK, ...report }}>
         <div
           style={{
             flex: 1,
@@ -196,15 +203,14 @@ export async function operationImage(operation: Operation, locale: string): Prom
               style={{
                 fontSize: titleSize,
                 fontWeight: 500,
-                letterSpacing: "-0.02em",
-                lineHeight: 1.04,
-                marginTop: 30,
+                lineHeight: 1.1,
+                marginTop: 32,
                 maxWidth: 900,
               }}
             >
               {title}
             </div>
-            <div style={{ fontSize: 30, lineHeight: 1.4, color: MUTED, marginTop: 26, maxWidth: 860 }}>
+            <div style={{ fontSize: 22, lineHeight: 1.55, color: MUTED, marginTop: 28, maxWidth: 860 }}>
               {shorten(excerpt, 150)}
             </div>
           </div>
@@ -219,7 +225,7 @@ export async function operationImage(operation: Operation, locale: string): Prom
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- satori solo entiende <img> */}
             <img src={publicImage("logo.png")} width={36} height={41} alt="" />
-            <div style={{ fontSize: 34, fontWeight: 500, letterSpacing: "-0.02em" }}>Psyopedia</div>
+            <div style={{ fontSize: 26, fontWeight: 500 }}>Psyopedia</div>
             <div style={{ ...label, color: MUTED, marginLeft: "auto", letterSpacing: "0.08em", textTransform: "none" }}>
               {SITE_LABEL}
             </div>
