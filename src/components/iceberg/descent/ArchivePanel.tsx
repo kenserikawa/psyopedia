@@ -12,8 +12,8 @@ export interface ArchiveStats {
   eras: number;
 }
 
-// Geist Mono no se carga en el sitio: la pila del sistema evita caer en la serif.
-const MONO = { fontFamily: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace' };
+// La mono del sitio (--font-label, IBM Plex Mono); font-mono sería Geist Mono, que no se carga.
+const MONO = { fontFamily: "var(--font-label)" };
 
 /**
  * Panel claro que sube sobre el final del descenso. Es de servidor: el

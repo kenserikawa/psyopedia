@@ -1,18 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { EB_Garamond } from "next/font/google";
 import { Container } from "@/components/layout/Container";
 import { Chip } from "@/components/ui/chip";
 import { asset } from "@/lib/site";
+import { fontVariables } from "@/lib/fonts";
 import "@/app/globals.css";
-
-// La misma configuración que [locale]/layout.tsx: esta página no pasa por ese layout y sin
-// ella caería a la serif del sistema.
-const ebGaramond = EB_Garamond({
-  subsets: ["latin"],
-  variable: "--font-eb-garamond",
-  display: "swap",
-});
 
 // Las dos acciones pesan lo mismo, una por idioma: borde fino en vez de dos bloques de tinta.
 const action =
@@ -22,8 +14,9 @@ const action =
 // cualquier idioma. El layout raíz es un pass-through, así que renderiza su propio <html>,
 // sin cabecera ni pie. Link añade el basePath también aquí, fuera de [locale].
 export default function RootNotFound() {
+  // Esta página no pasa por [locale]/layout.tsx: sin fontVariables caería a las fuentes del sistema.
   return (
-    <html lang="en" className={ebGaramond.variable}>
+    <html lang="en" className={fontVariables}>
       <body className="report min-h-dvh bg-background text-foreground antialiased">
         {/* React lleva el <title> al <head>; esta página no hereda metadatos de ningún layout. */}
         <title>Page not found · Página no encontrada | Psyopedia</title>

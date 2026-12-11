@@ -17,14 +17,17 @@
   /* Los dos únicos anchos de contenido: lectura (720px) y ancho (1080px). */
   --container-page: 720px;
   --container-wide: 1080px;
-  /* Mono del sistema, la misma pila que el ArchivePanel del iceberg. */
-  --font-label: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /*
+   * IBM Plex Mono (src/lib/fonts.ts), la misma de las OG y del descenso del iceberg.
+   * Su variable va en <html>; sin ella, la mono del sistema.
+   */
+  --font-label: var(--font-plex-mono, ui-monospace), "SFMono-Regular", Menlo, Consolas, monospace;
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /*
  * Texto de informe desclasificado: todo el sitio (salvo el descenso del
- * iceberg, que lo anula en su página) en la mono del sistema y en mayúsculas.
+ * iceberg, que lo anula en su página) en IBM Plex Mono y en mayúsculas.
  * Se pone en <body> para que lo hereden también las hojas, que van en un portal.
  */
 @layer components {

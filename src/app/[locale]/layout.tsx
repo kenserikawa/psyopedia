@@ -1,22 +1,16 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { EB_Garamond } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { getAllOperationSlugs } from "@/lib/content";
 import { ogImageUrl, SITE_URL } from "@/lib/site";
+import { fontVariables } from "@/lib/fonts";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SkipLink } from "@/components/layout/SkipLink";
 import "@/app/globals.css";
-
-const ebGaramond = EB_Garamond({
-  subsets: ["latin"],
-  variable: "--font-eb-garamond",
-  display: "swap",
-});
 
 type Props = {
   children: ReactNode;
@@ -65,7 +59,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   const messages = await getMessages();
 
   return (
-    <html lang={locale} suppressHydrationWarning className={ebGaramond.variable}>
+    <html lang={locale} suppressHydrationWarning className={fontVariables}>
       {/* Columna de al menos una pantalla: el pie queda abajo aunque la página sea corta. */}
       <body className="report flex min-h-dvh flex-col bg-background antialiased">
         <NextIntlClientProvider messages={messages}>

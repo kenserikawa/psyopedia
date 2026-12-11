@@ -14,7 +14,8 @@
   --line-light: rgba(10, 22, 40, 0.15);
   --line-dark: rgba(255, 255, 255, 0.2);
   --serif: var(--font-sans);
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* La mono del resto del sitio (globals.css): IBM Plex Mono. */
+  --mono: var(--font-label);
   position: relative;
   font-family: var(--serif);
 }

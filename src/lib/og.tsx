@@ -10,8 +10,9 @@ import { SITE_URL } from "@/lib/site";
 /*
  * Imágenes OG (1200×630) con la identidad del sitio: tinta sobre tono glaciar
  * y todo el texto en mono y mayúsculas, como el informe desclasificado de la
- * web (.report en globals.css). IBM Plex Mono hace de mono del sistema, que
- * satori no puede leer. Se generan en el build como ficheros .png (ver src/app/og/).
+ * web (.report en globals.css), en la misma IBM Plex Mono que carga el sitio
+ * (src/lib/fonts.ts). satori no lee el woff2 de next/font: aquí se baja el TTF.
+ * Se generan en el build como ficheros .png (ver src/app/og/).
  */
 
 const SIZE = { width: 1200, height: 630 };

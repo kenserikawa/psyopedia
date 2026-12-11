@@ -26,7 +26,7 @@ There is no `npm run start`: the build is plain HTML. Preview it by serving `out
 - **next-intl** for i18n — routing config at `src/i18n/`, messages at `messages/`
 - **Base UI** primitives + Tailwind CSS 4 — `src/components/ui/` (`sheet`, `chip`, `level-mark`, `input`, `checkbox`)
 - **next/og** for OG images, generated at build as real `.png` files
-- **Report typography** — the whole site is set in the system mono, uppercase (`.report` on `<body>`, `globals.css`), like a declassified file; `caps` / `caption-caps` for interface text. **EB Garamond** (`next/font/google`) is only used by the iceberg (its page resets `.report`); the OG images use IBM Plex Mono in uppercase, standing in for the system mono
+- **Report typography** — the whole site is set in **IBM Plex Mono**, uppercase (`.report` on `<body>`, `globals.css`), like a declassified file; `caps` / `caption-caps` for interface text. Fonts are loaded once in `src/lib/fonts.ts` (`next/font/google`, variables on `<html>` via `fontVariables`); Plex Mono uses `adjustFontFallback: false` because next/font would otherwise fall back to a size-adjusted Arial. Do not go back to the system mono: each phone renders a different one (SF Mono, Droid Sans Mono with a single weight) and the OG could never match. **EB Garamond** is only used by the iceberg (its page resets `.report`); the OG images use the same IBM Plex Mono in uppercase (TTF downloaded in `src/lib/og.tsx`)
 
 ### Content
 - `content/tags.json` — tag dictionary `{ "<slug>": { "name", "nameEs" } }`
@@ -52,7 +52,7 @@ The `/[locale]/iceberg` route is a scroll-driven 3D experience built with:
 - **SEO** — `src/lib/seo.ts` for operation metadata/JSON-LD, static sitemap at `src/app/sitemap.ts`
 - **Locale-aware content** — dual fields (title/titleEs, bodyEn/bodyEs, slug/slugEs); components select by locale prop
 - **Tests** — `npm test` uses Node's built-in runner through tsx; `npm run test:export` checks the exported `out/`
-- **Layout (zenkit)** — only two content widths: `<Container size="page">` (720px: operation, legal, errors) and `<Container>` (`wide`, 1080px: home, catalog, header, footer). Tokens in `globals.css`: `ink`, `ice`, `glint-deep` (accent and focus ring), `font-label` (system mono, uppercase, ≥11px), `ease-spring`. Hairlines (`border-border`) instead of cards; 44px touch targets; focus `focus-visible:outline-hidden` + `ring-glint-deep` (never `outline-none`: forced-colors mode drops the ring); motion only under `motion-safe:`
+- **Layout (zenkit)** — only two content widths: `<Container size="page">` (720px: operation, legal, errors) and `<Container>` (`wide`, 1080px: home, catalog, header, footer). Tokens in `globals.css`: `ink`, `ice`, `glint-deep` (accent and focus ring), `font-label` (IBM Plex Mono, uppercase, ≥11px; the iceberg's `--mono` points to it too), `ease-spring`. Hairlines (`border-border`) instead of cards; 44px touch targets; focus `focus-visible:outline-hidden` + `ring-glint-deep` (never `outline-none`: forced-colors mode drops the ring); motion only under `motion-safe:`
 - **Header** — `SiteHeader` is sticky everywhere except `/iceberg` (it would cover the descent); the language link uses `switchLocalePath()` (`src/lib/locale-switch.ts`) to reach the same page in the other locale. Add new slug-less routes to its `STATIC_ROUTES` (a test checks it)
 - **Copy** — every string lives in `messages/{en,es}.json`; Spanish uses sentence case
 
