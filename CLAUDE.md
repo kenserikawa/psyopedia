@@ -12,6 +12,8 @@ npm run build        # Static export to out/ (output: "export")
 npm run lint         # Run ESLint
 npm test             # Unit tests with Node + tsx (content, catalog, site URLs, iceberg geometry)
 npm run test:export  # Inspect out/ after a build (same NEXT_PUBLIC_SITE_URL as the build)
+npm run render:descent -- --phase profile [--widen 1.8 --squash 0.7 --rotation …]  # Re-render the portrait iceberg profile (public/iceberg/profile-*.webp + calibration)
+npx tsx scripts/render-descent/tune-profile.ts  # After a profile render: prints PROFILE_FRAMES for src/lib/iceberg-profile.ts
 ```
 
 There is no `npm run start`: the build is plain HTML. Preview it by serving `out/` (see the `verify` skill).
@@ -43,6 +45,7 @@ The `/[locale]/iceberg` route is a scroll-driven 3D experience built with:
 - **Zustand** store (`useIcebergStore.ts`) tracks activeLevel, scrollProgress, hoveredOperationId
 - Level config (camera positions, fog, colors) defined in `constants.ts`
 - All iceberg components are client-side (`"use client"`)
+- **Portrait = profile** — on a phone held upright the descent is not the video: it is the whole iceberg seen side-on (a pre-rendered image of our own scene, `public/iceberg/profile-overview.webp` plus four `profile-strip-*.webp` loaded on demand), painted on a canvas by `descent/ProfileRenderer.ts`, with a scroll camera that flies from the overview into each level and back out. The maths (calibration, camera keys `viewAt`, dot regions `profileRegion`, strip choice, end-row alignment) lives in `src/lib/iceberg-profile.ts` and is unit-tested; `ProfileRail.tsx` replaces `ScrollDepthIndicator` with a mini iceberg and an «you are here» box. Landscape and desktop keep the video. Rotating keeps the scroll progress. If a level gains content and the `iceberg-profile` dot test fails, re-run `tune-profile.ts` and paste the new `PROFILE_FRAMES`; if the render changes, re-run both commands above
 - **Mobile** — the stage is `100vh` (the large viewport on phones), so anything anchored to the bottom adds `--fold` (`100lvh - 100svh`, the browser toolbar; 0 on desktop, defined in `descent.module.css`). Touch: first tap on a dot opens the dossier sheet (placed in the half of the screen without the dot), second tap or its link opens the operation; leaving the station closes it
 
 ### Key Patterns
