@@ -131,6 +131,7 @@
       "cardTitle": "Files on record",
       "cardUnit": "FILES",
       "cardNote": "Psyopedia · {count, plural, one {# source} other {# sources}}",
+      "levelCode": "L{level}",
       "levelRow": "{name} — {classification}",
       "archiveChip": "The archive",
       "archiveTitle": "Start where the evidence is",

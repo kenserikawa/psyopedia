@@ -7,6 +7,7 @@ import { STATIONS, placeDots } from "./iceberg-descent";
 import calibration from "./iceberg-profile.calibration.json";
 import {
   DOT_WINDOW,
+  alignRows,
   RAIL_GUTTER,
   REF_VIEWPORT,
   backgroundStops,
@@ -256,4 +257,23 @@ test("prefetch añade la siguiente tira y sin prefetch no", () => {
   const last = visibleStrips(cal, deepest, REF_VIEWPORT, false);
   if (last[last.length - 1] === cal.strips.length - 1)
     assert.deepEqual(visibleStrips(cal, deepest, REF_VIEWPORT, true), last);
+});
+
+test("alignRows: respeta el orden, la separación y los límites", () => {
+  const rows = alignRows([100, 110, 400], 44, 0, 600);
+  assert.ok(rows);
+  assert.ok(Math.abs(rows[0] - 83) <= 1 && Math.abs(rows[1] - 127) <= 1, `${rows}`); // el par, centrado en sus targets
+  assert.equal(rows[2], 400);
+  for (let i = 1; i < rows.length; i++) assert.ok(rows[i] - rows[i - 1] >= 44 - 1e-9);
+  // Pegados a los límites: nadie se sale de [min + rowH/2, max − rowH/2].
+  const edge = alignRows([0, 5, 590, 600], 44, 0, 600);
+  assert.ok(edge);
+  assert.ok(edge[0] >= 22 && edge[3] <= 578, `${edge}`);
+  for (let i = 1; i < edge.length; i++) assert.ok(edge[i] - edge[i - 1] >= 44 - 1e-9, `${edge}`);
+  // Justo caben: n·rowH === max − min.
+  assert.deepEqual(alignRows([50, 50, 50], 40, 0, 120), [20, 60, 100]);
+});
+
+test("alignRows: null si no caben", () => {
+  assert.equal(alignRows([10, 20, 30, 40, 50], 44, 0, 200), null);
 });

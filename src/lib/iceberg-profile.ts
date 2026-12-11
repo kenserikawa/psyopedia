@@ -287,3 +287,34 @@ export function visibleStrips(cal: ProfileCalibration, view: View, vp: Viewport,
   if (prefetch && list.length && next < cal.strips.length) list.push(next);
   return list;
 }
+
+/* ─── Filas del final ──────────────────────────────────────────────────── */
+
+/**
+ * Centros de fila lo más cerca posible de cada target (mínimos cuadrados), en
+ * orden, separados ≥ `rowH` y dentro de [min + rowH/2, max − rowH/2]; null si
+ * no caben. Con zᵢ = filaᵢ − i·rowH, la separación es que z no baje: regresión
+ * isotónica (fusión de bloques vecinos) y después el recorte a los límites.
+ */
+export function alignRows(targets: readonly number[], rowH: number, min: number, max: number): number[] | null {
+  const n = targets.length;
+  if (n * rowH > max - min + 1e-9) return null;
+  const blocks: { sum: number; count: number }[] = [];
+  targets.forEach((t, i) => {
+    blocks.push({ sum: t - i * rowH, count: 1 });
+    while (blocks.length > 1) {
+      const b = blocks[blocks.length - 1];
+      const a = blocks[blocks.length - 2];
+      if (a.sum / a.count <= b.sum / b.count) break;
+      a.sum += b.sum;
+      a.count += b.count;
+      blocks.pop();
+    }
+  });
+  const lo = min + rowH / 2;
+  const hi = max - rowH / 2 - (n - 1) * rowH;
+  const rows: number[] = [];
+  for (const { sum, count } of blocks)
+    for (let j = 0; j < count; j++) rows.push(Math.min(hi, Math.max(lo, sum / count)) + rows.length * rowH);
+  return rows;
+}
