@@ -96,6 +96,9 @@
       "out": "Zoom out"
     },
     "goToLevel": "Go to level {level}",
+    "icebergMap": "Iceberg map",
+    "goToLevelNamed": "Go to level {level}: {name}",
+    "youAreHere": "You are here",
     "depth": "Depth {percent}%",
     "backToSurface": "Back to the surface",
     "descent": {

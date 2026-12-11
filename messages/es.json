@@ -96,6 +96,9 @@
       "out": "Alejar"
     },
     "goToLevel": "Ir al nivel {level}",
+    "icebergMap": "Mapa del iceberg",
+    "goToLevelNamed": "Ir al nivel {level}: {name}",
+    "youAreHere": "Estás aquí",
     "depth": "Profundidad {percent}%",
     "backToSurface": "Volver a la superficie",
     "descent": {

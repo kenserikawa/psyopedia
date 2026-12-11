@@ -43,6 +43,7 @@ import { useIcebergStore } from "../useIcebergStore";
 import { useIcebergPreferences } from "../useIcebergPreferences";
 import ClassifiedPanel from "../ClassifiedPanel";
 import ScrollDepthIndicator from "../ScrollDepthIndicator";
+import ProfileRail from "../ProfileRail";
 import ScrollToTopButton from "../ScrollToTopButton";
 import type { IcebergOperation } from "../types";
 import Hotspot from "./Hotspot";
@@ -1075,9 +1076,13 @@ export default function DescentJourney({ operations, locale }: Props) {
           {/* Mide --fold (la barra del navegador) para colocar las filas del final */}
           <div data-r="fold" className={styles.foldProbe} aria-hidden />
 
-          {/* 11 · Expediente, raíl de profundidad y subir */}
+          {/* 11 · Expediente, raíl de profundidad (el minimapa en vertical) y subir */}
           <ClassifiedPanel operations={operations} />
-          <ScrollDepthIndicator reducedMotion={reducedMotion} onSelectLevel={jumpToLevel} />
+          {profile ? (
+            <ProfileRail calibration={PROFILE} onSelectLevel={jumpToLevel} reducedMotion={reducedMotion} />
+          ) : (
+            <ScrollDepthIndicator reducedMotion={reducedMotion} onSelectLevel={jumpToLevel} />
+          )}
           <ScrollToTopButton onScrollToTop={scrollToTop} reducedMotion={reducedMotion} />
         </div>
       </section>

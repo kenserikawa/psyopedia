@@ -20,6 +20,7 @@ import {
   stationView,
   toScreen,
   viewAt,
+  viewRectImage,
   visibleStrips,
   worldToImage,
   type ProfileCalibration,
@@ -276,4 +277,31 @@ test("alignRows: respeta el orden, la separación y los límites", () => {
 
 test("alignRows: null si no caben", () => {
   assert.equal(alignRows([10, 20, 30, 40, 50], 44, 0, 200), null);
+});
+
+function bboxOf(points: readonly (readonly [number, number])[]) {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+function contains(rect: { x: number; y: number; w: number; h: number }, b: ReturnType<typeof bboxOf>) {
+  return b.x0 >= rect.x - TOL && b.y0 >= rect.y - TOL && b.x1 <= rect.x + rect.w + TOL && b.y1 <= rect.y + rect.h + TOL;
+}
+
+test("el recuadro de una estación contiene su región", () => {
+  for (let n = 1; n <= 5; n++) {
+    const rect = viewRectImage(cal, stationView(cal, n, REF_VIEWPORT), REF_VIEWPORT);
+    assert.ok(contains(rect, bboxOf(profileRegion(cal, n))), `estación ${n}: ${JSON.stringify(rect)}`);
+    // Es la pantalla: 390×844 px a la escala de la vista.
+    const { scale } = stationView(cal, n, REF_VIEWPORT);
+    assert.ok(Math.abs(rect.w - (390 * cal.k) / scale) < 1e-6 && Math.abs(rect.h - (844 * cal.k) / scale) < 1e-6);
+  }
+});
+
+test("el recuadro de la vista general contiene la silueta", () => {
+  for (const vp of VPS) {
+    const rect = viewRectImage(cal, viewAt(cal, 0, vp), vp);
+    assert.ok(contains(rect, bboxOf(cal.outline)), `${vp.w}×${vp.h}: ${JSON.stringify(rect)}`);
+  }
 });

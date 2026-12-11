@@ -264,6 +264,16 @@ export function viewAt(cal: ProfileCalibration, sp: number, vp: Viewport, reduce
   return keys[keys.length - 1][2];
 }
 
+/** La pantalla [0, w]×[0, h] en px de imagen: el recuadro «estás aquí» del minimapa. */
+export function viewRectImage(
+  cal: Frame,
+  view: View,
+  vp: Viewport,
+): { x: number; y: number; w: number; h: number } {
+  const [x, y] = fromScreen(cal, view, vp, 0, 0);
+  return { x, y, w: (vp.w * cal.k) / view.scale, h: (vp.h * cal.k) / view.scale };
+}
+
 /* ─── Carga por tiras ──────────────────────────────────────────────────── */
 
 /** De lejos basta la imagen general: tiene resolución para un DPR de 2. */
