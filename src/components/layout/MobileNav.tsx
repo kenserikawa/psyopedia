@@ -4,55 +4,58 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { asset } from "@/lib/site";
 
-export function MobileNav({ locale }: { locale: string }) {
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-glint-deep focus-visible:ring-offset-2";
+
+interface MobileNavProps {
+  locale: string;
+  /** Ruta actual sin el idioma («catalog», «iceberg»…), para marcar el enlace de la página abierta. */
+  section: string;
+}
+
+/**
+ * Menú de móvil: el botón abre la hoja inferior con los enlaces de 44px o más.
+ * La hoja atrapa el foco, cierra con Escape y con el fondo, y devuelve el foco al botón.
+ */
+export function MobileNav({ locale, section }: MobileNavProps) {
   const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
 
   const links = [
-    { href: `/${locale}/catalog`, label: t("catalog") },
-    { href: `/${locale}/iceberg`, label: t("iceberg"), icon: true },
+    { href: `/${locale}/catalog/`, label: t("catalog"), current: section === "catalog" },
+    { href: `/${locale}/iceberg/`, label: t("iceberg"), current: section === "iceberg", icon: true },
   ];
 
   return (
-    <div className="md:hidden">
-      <button
-        type="button"
-        aria-label={open ? t("closeMenu") : t("openMenu")}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors"
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        aria-label={t("openMenu")}
+        className={`-mr-3 inline-flex size-11 items-center justify-center rounded-[6px] text-ink transition-transform ease-spring motion-safe:active:scale-[0.96] md:hidden ${focusRing}`}
       >
-        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </button>
-
-      {open && (
-        <div className="absolute left-0 right-0 top-14 z-50 border-b bg-background shadow-md">
-          <nav className="container mx-auto flex flex-col px-4 py-2">
-            {links.map((link) => (
+        <Menu aria-hidden="true" className="size-5" />
+      </SheetTrigger>
+      <SheetContent title={t("menu")}>
+        <ul role="list" className="divide-y divide-border">
+          {links.map((link) => (
+            <li key={link.href}>
+              {/* Cerrar al pulsar: la cabecera sigue montada al navegar y la hoja se quedaría abierta. */}
               <Link
-                key={link.href}
                 href={link.href}
+                aria-current={link.current ? "page" : undefined}
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2 border-b py-3 text-sm text-muted-foreground last:border-b-0 hover:text-foreground transition-colors"
+                className={`flex min-h-14 items-center gap-3 rounded-[6px] text-xl text-ink underline-offset-[6px] aria-[current=page]:underline ${focusRing}`}
               >
-                {link.icon && (
-                  <Image
-                    src={asset("/iceberg-emoji.png")}
-                    alt=""
-                    width={18}
-                    height={18}
-                    style={{ width: 18, height: "auto" }}
-                  />
-                )}
+                {link.icon && <Image src={asset("/iceberg-emoji.png")} alt="" width={22} height={22} />}
                 {link.label}
               </Link>
-            ))}
-          </nav>
-        </div>
-      )}
-    </div>
+            </li>
+          ))}
+        </ul>
+      </SheetContent>
+    </Sheet>
   );
 }

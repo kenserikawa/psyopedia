@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getHomepageData } from "@/lib/content";
 import { ogImageUrl, pageUrl } from "@/lib/site";
+import { Container } from "@/components/layout/Container";
 import { HeroSection } from "@/components/home/HeroSection";
 import { StatsBar } from "@/components/home/StatsBar";
 import { FeaturedGrid } from "@/components/home/FeaturedGrid";
@@ -48,10 +49,10 @@ export default async function HomePage({ params }: Props) {
   const { featuredOperations, stats } = getHomepageData();
 
   return (
-    <>
+    <Container className="pb-16 md:pb-24">
       <HeroSection locale={locale} />
       <StatsBar stats={stats} />
       <FeaturedGrid operations={featuredOperations} locale={locale} />
-    </>
+    </Container>
   );
 }

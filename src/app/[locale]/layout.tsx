@@ -5,9 +5,11 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
+import { getAllOperationSlugs } from "@/lib/content";
 import { ogImageUrl, SITE_URL } from "@/lib/site";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SkipLink } from "@/components/layout/SkipLink";
 import "@/app/globals.css";
 
 const ebGaramond = EB_Garamond({
@@ -64,10 +66,16 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     <html lang={locale} suppressHydrationWarning className={ebGaramond.variable}>
-      <body className="min-h-screen bg-background font-sans antialiased">
+      {/* Columna de al menos una pantalla: el pie queda abajo aunque la página sea corta. */}
+      <body className="flex min-h-dvh flex-col bg-background font-sans antialiased">
+        {/* Primer elemento enfocable de la página. */}
+        <SkipLink />
         <NextIntlClientProvider messages={messages}>
-          <Header locale={locale} />
-          <main className="flex-1">{children}</main>
+          <Header locale={locale} slugPairs={getAllOperationSlugs()} />
+          {/* tabIndex -1: el enlace «Saltar al contenido» le pasa el foco. */}
+          <main id="main" tabIndex={-1} className="flex-1">
+            {children}
+          </main>
           <Footer />
         </NextIntlClientProvider>
       </body>

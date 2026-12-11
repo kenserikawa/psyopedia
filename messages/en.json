@@ -4,7 +4,7 @@
     "catalog": "Catalog",
     "iceberg": "The iceberg",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu",
+    "menu": "Menu",
     "skipToContent": "Skip to content",
     "switchLocale": "Leer en español"
   },
@@ -37,9 +37,7 @@
     "filters": {
       "title": "Filters",
       "open": "{count, plural, =0 {Filters} other {Filters · #}}",
-      "level": "Level {level}",
       "all": "All",
-      "icebergLevel": "Iceberg level",
       "era": "Era",
       "type": "Type",
       "actor": "Actor",
