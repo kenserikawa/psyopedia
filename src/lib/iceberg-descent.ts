@@ -114,8 +114,47 @@ export function levelAt(sp: number): number {
   return 5;
 }
 
-/** Progreso al que salta el raíl para el nivel `n`: dentro de su meseta. */
-export const jumpProgress = (n: number) => STATIONS[n - 1][0] + 0.015;
+/** Entrada y salida de la visión (el texto de la aproximación), en progreso de scroll. */
+const VISION_IN = [0.07, 0.13] as const;
+const VISION_OUT = [0.16, 0.19] as const;
+
+/** Entrada (0→1) y salida (0→1) de la visión. */
+export function visionText(sp: number): { vIn: number; vOut: number } {
+  return { vIn: seg(sp, VISION_IN[0], VISION_IN[1]), vOut: seg(sp, VISION_OUT[0], VISION_OUT[1]) };
+}
+
+/** Adonde lleva la pista del hero: la visión, ya entera y antes de que empiece a irse. */
+export const descendProgress = (VISION_IN[1] + VISION_OUT[0]) / 2;
+
+/** Entrada y salida del texto de una estación, relativas a su meseta: [p0 + a, p0 + b] y [p1 + a, p1 + b]. */
+const TEXT_IN = [-0.03, 0.035] as const;
+const TEXT_OUT = [-0.02, 0.005] as const;
+/** Los dots de una estación arrancan escalonados a lo largo de DOTS_STAGGER y cada uno tarda DOT_IN en crecer. */
+const DOTS_STAGGER = 0.03;
+const DOT_IN = 0.015;
+
+/** Entrada (0→1) y salida (0→1) del texto de la estación `i` (0…4). */
+export function stationText(sp: number, i: number): { tIn: number; tOut: number } {
+  const [p0, p1] = STATIONS[i];
+  return { tIn: seg(sp, p0 + TEXT_IN[0], p0 + TEXT_IN[1]), tOut: seg(sp, p1 + TEXT_OUT[0], p1 + TEXT_OUT[1]) };
+}
+
+/** Escala de entrada (0→1) del dot `di` de los `count` de la estación `i`. */
+export function dotIn(sp: number, i: number, di: number, count: number): number {
+  const start = STATIONS[i][0] + (di * DOTS_STAGGER) / Math.max(1, count);
+  return seg(sp, start, start + DOT_IN);
+}
+
+/**
+ * Progreso al que salta el raíl para el nivel `n`: el centro del tramo de su
+ * meseta en el que el texto y todos los dots ya han entrado y nada ha empezado
+ * a salir. Antes del tramo el texto aún está borroso y a medio aparecer.
+ */
+export const jumpProgress = (n: number) => {
+  const [p0, p1] = STATIONS[n - 1];
+  const settled = p0 + Math.max(TEXT_IN[1], DOTS_STAGGER + DOT_IN);
+  return (settled + p1 + TEXT_OUT[0]) / 2;
+};
 
 /** Interpolación lineal por tramos sobre anclas [x, y] ordenadas. */
 function piecewise(anchors: readonly (readonly [number, number])[], x: number): number {

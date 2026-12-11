@@ -19,6 +19,10 @@
      mide 100vh, que en móvil es el viewport grande (sin barra): lo anclado
      abajo sube esto para no quedar debajo de ella. 0 en escritorio. */
   --fold: 0px;
+  /* Cola del recorrido: scroll extra al final con el escenario quieto, en el
+     que el panel del archivo (ArchivePanel, -mt-[30vh]) sube sobre él. Sin cola
+     el panel ya tapa el último 30 % del escenario en el progreso 1. */
+  --tail: 0px;
   position: relative;
   font-family: var(--mono);
 }
@@ -31,14 +35,19 @@
 
 .story {
   position: relative;
-  height: 1200vh;
+  height: calc(1200vh + var(--tail));
 }
 
 .stage {
   position: sticky;
   top: 0;
   height: 100vh;
+  /* clip y no hidden: con hidden el escenario sigue siendo un contenedor de
+     scroll, y la bruma y los dots lo desbordan. Llevar a la vista un botón
+     (foco, scrollIntoView, un clic automatizado) lo desplazaba en horizontal y
+     nada lo devolvía. hidden queda para navegadores sin clip (Safari < 16). */
   overflow: hidden;
+  overflow: clip;
   background: var(--sky);
   isolation: isolate;
 }
@@ -393,6 +402,8 @@
   white-space: pre-line;
 }
 
+/* Botón: baja hasta la visión. 44 px de alto; el margen negativo deja el texto
+   donde estaba con la línea de 20 px. */
 .hint {
   position: absolute;
   right: 34px;
@@ -400,11 +411,27 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
+  margin: 0 -8px -12px 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink2);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Dos tonos (claro dentro, glint-deep fuera): se lee sobre cielo y sobre agua.
+   Con outline, que el modo de colores forzados sí pinta. */
+.hint:focus-visible {
+  outline: 2px solid var(--glint-deep);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--glint);
 }
 
 .hintIcon {
@@ -576,25 +603,20 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
+  /* El botón mide 44 px (zona táctil y caja accesible); el punto, 18 px en el
+     centro (.pt). El bucle coloca el centro: left/top son el centro del dot. */
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
   cursor: pointer;
   pointer-events: auto;
   transform: scale(0);
   transform-origin: 50% 50%;
   outline: none;
-}
-
-/* Zona de toque de 44px sin engordar el punto. */
-.hs::before {
-  content: "";
-  position: absolute;
-  inset: -13px;
-  border-radius: 50%;
 }
 
 .hs:hover,
@@ -605,7 +627,7 @@
 
 .pt {
   position: absolute;
-  inset: 0;
+  inset: 13px;
   border-radius: 50%;
   background: var(--dot);
   border: 1px solid rgba(255, 255, 255, 0.75);
@@ -666,7 +688,8 @@
 .lbl {
   position: absolute;
   top: 50%;
-  left: 28px;
+  /* 19 px desde el centro del dot (DOT_RADIUS + LABEL_GAP en iceberg-descent). */
+  left: 41px;
   transform: translateY(-50%);
   display: block;
   font-family: var(--mono);
@@ -687,7 +710,7 @@
 
 .hs[data-side="left"] .lbl {
   left: auto;
-  right: 28px;
+  right: 41px;
 }
 
 .hs[data-side="none"] .lbl {
@@ -1077,8 +1100,9 @@
   display: none;
 }
 
-/* Mide --fold (no se puede leer un calc() de una variable desde JS). */
-.foldProbe {
+/* Miden --fold y --tail (no se puede leer un calc() de una variable desde JS). */
+.foldProbe,
+.tailProbe {
   position: absolute;
   left: 0;
   top: 0;
@@ -1088,12 +1112,21 @@
   pointer-events: none;
 }
 
+.tailProbe {
+  height: var(--tail);
+}
+
 /* ─── Perfil: vertical con cualquier ancho ───────────────────────────── */
 
 /* La maquetación del móvil (bloque max-width: 767px) también en una tableta
    en vertical; --rail deja libre la franja del minimapa. */
 .descent[data-mode="profile"] {
-  --rail: 56px;
+  /* El minimapa ocupa los 56 px de la derecha (52 + 4 de borde); 12 más de aire
+     para que el texto no lo toque. */
+  --rail: 68px;
+  /* El índice final baja hasta el borde inferior: el archivo solo sube cuando
+     ya se ha visto entero. Igual que el -mt-[30vh] de ArchivePanel. */
+  --tail: 30vh;
 }
 
 /* El canvas pinta el encuadre: las capas de cámara cubren el escenario y no
@@ -1160,6 +1193,14 @@
 
 .descent[data-mode="profile"] .lead {
   font-size: 14px;
+}
+
+/* A 320 px, con el aire ante el minimapa, el texto largo (en español) gana
+   líneas y baja hasta los dots: a 13 px, como la visión, vuelve a caber. */
+@media (max-width: 359px) {
+  .descent[data-mode="profile"] .lead {
+    font-size: 13px;
+  }
 }
 
 .descent[data-mode="profile"] .cred {
