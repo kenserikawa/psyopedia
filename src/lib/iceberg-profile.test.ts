@@ -8,8 +8,10 @@ import calibration from "./iceberg-profile.calibration.json";
 import {
   DOT_WINDOW,
   RAIL_GUTTER,
+  REF_VIEWPORT,
   backgroundStops,
   imageToWorld,
+  overviewIsEnough,
   overviewView,
   profileMinDist,
   profileRegion,
@@ -17,6 +19,7 @@ import {
   stationView,
   toScreen,
   viewAt,
+  visibleStrips,
   worldToImage,
   type ProfileCalibration,
   type View,
@@ -209,4 +212,48 @@ test("viewAt reducido: solo encuadres clave", () => {
     assert.deepEqual(viewAt(cal, 0.88, vp, true), keys[5]);
     assert.deepEqual(viewAt(cal, 0.9, vp, true), keys[6]);
   }
+});
+
+test("vista general: basta la imagen general y no pide tiras", () => {
+  for (const vp of VPS) {
+    // La general de salida, en tableta, roza el límite (19,1 frente a 19,0 px/u) y pide tiras.
+    for (const sp of vp.w < 600 ? [0, 0.03, 1] : [0, 0.03]) {
+      const view = viewAt(cal, sp, vp);
+      assert.equal(overviewIsEnough(cal, view), true, `${vp.w}×${vp.h} sp ${sp}: escala ${view.scale}`);
+      assert.deepEqual(visibleStrips(cal, view, vp, true), []);
+    }
+  }
+});
+
+test("estación: pide las tiras que cubren su región", () => {
+  for (let n = 1; n <= 5; n++) {
+    assert.equal(overviewIsEnough(cal, stationView(cal, n, REF_VIEWPORT)), false, `estación ${n} en 390×844`);
+  }
+  for (const vp of VPS) {
+    for (let n = 1; n <= 5; n++) {
+      const view = stationView(cal, n, vp);
+      if (overviewIsEnough(cal, view)) continue; // de lejos basta la general
+      const ys = profileRegion(cal, n).map(([, y]) => y);
+      const [minY, maxY] = [Math.min(...ys), Math.max(...ys)];
+      const list = visibleStrips(cal, view, vp, false);
+      cal.strips.forEach((strip, i) => {
+        if (strip.top <= maxY && strip.top + strip.height >= minY)
+          assert.ok(list.includes(i), `${vp.w}×${vp.h} estación ${n}: falta la tira ${i} (${list})`);
+      });
+      for (let i = 1; i < list.length; i++) assert.equal(list[i], list[i - 1] + 1, "tiras contiguas y en orden");
+    }
+  }
+});
+
+test("prefetch añade la siguiente tira y sin prefetch no", () => {
+  const view = stationView(cal, 2, REF_VIEWPORT);
+  const base = visibleStrips(cal, view, REF_VIEWPORT, false);
+  const next = base[base.length - 1] + 1;
+  assert.ok(next < cal.strips.length, "la estación 2 no está en la última tira");
+  assert.deepEqual(visibleStrips(cal, view, REF_VIEWPORT, true), [...base, next]);
+  // En la última tira no hay siguiente.
+  const deepest = stationView(cal, 5, REF_VIEWPORT);
+  const last = visibleStrips(cal, deepest, REF_VIEWPORT, false);
+  if (last[last.length - 1] === cal.strips.length - 1)
+    assert.deepEqual(visibleStrips(cal, deepest, REF_VIEWPORT, true), last);
 });
