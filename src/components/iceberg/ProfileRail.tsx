@@ -77,10 +77,17 @@ export default function ProfileRail({ calibration: cal, onSelectLevel, reducedMo
       // Código del nivel a la izquierda del recuadro; «Estás aquí» durante la aproximación.
       const label = labelRef.current;
       if (label) {
-        const text = sp >= 0.05 && sp <= 0.2 ? `${t("youAreHere")} · ${code(activeLevel)}` : code(activeLevel);
+        const approach = sp >= 0.05 && sp <= 0.2;
+        const text = approach ? `${t("youAreHere")} · ${code(activeLevel)}` : code(activeLevel);
         if (label.textContent !== text) label.textContent = text;
         label.style.right = `${RAIL_W - ((x0 - box.x) / box.w) * RAIL_W + 4}px`;
-        label.style.top = `${(((y0 + y1) / 2 - box.y) / box.h) * RAIL_H}px`;
+        const mid = (((y0 + y1) / 2 - box.y) / box.h) * RAIL_H;
+        // «Estás aquí» es largo y coincide con la visión: nunca por encima del final
+        // de su texto (--copy-bottom, en px del escenario; el raíl está centrado en
+        // 50vh − fold/2). Los códigos caben junto al recuadro sin tocar nada.
+        label.style.top = approach
+          ? `max(${mid}px, calc(var(--copy-bottom, -100vh) + 17px - 50vh + var(--fold, 0px) / 2 + ${RAIL_H / 2}px))`
+          : `${mid}px`;
       }
       buttonRefs.current.forEach((b, i) => b?.setAttribute("aria-current", activeLevel === i + 1 ? "true" : "false"));
     };

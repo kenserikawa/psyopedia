@@ -17,6 +17,7 @@ import {
   profileMinDist,
   profileRegion,
   rowExtent,
+  splashAt,
   stationView,
   toScreen,
   viewAt,
@@ -303,5 +304,40 @@ test("el recuadro de la vista general contiene la silueta", () => {
   for (const vp of VPS) {
     const rect = viewRectImage(cal, viewAt(cal, 0, vp), vp);
     assert.ok(contains(rect, bboxOf(cal.outline)), `${vp.w}×${vp.h}: ${JSON.stringify(rect)}`);
+  }
+});
+
+// Escenarios en los que una meseta cae junto a la lámina: altos de 500–608 px (estación 2)
+// y de 973–1119 px (estación 3), además de los de siempre.
+const SPLASH_VPS: Viewport[] = [...VPS, { w: 375, h: 553 }, { w: 360, h: 600 }, { w: 390, h: 1000 }, { w: 430, h: 1100 }];
+const PLATEAUS: (readonly [number, number])[] = [[0, 0.05], ...STATIONS, [0.92, 1]];
+
+test("la salpicadura está apagada en todas las mesetas", () => {
+  for (const vp of SPLASH_VPS) {
+    for (const [p0, p1] of PLATEAUS) {
+      for (const sp of [p0, (p0 + p1) / 2, p1]) {
+        const w = splashAt(cal, sp, vp);
+        assert.ok(w === 0 || w === 1, `${vp.w}×${vp.h} sp ${sp}: w = ${w.toFixed(2)}`);
+      }
+    }
+  }
+});
+
+test("la salpicadura se ve entera una sola vez, al bajar entre dos estaciones", () => {
+  for (const vp of SPLASH_VPS) {
+    const visible: number[] = [];
+    let peak = 0;
+    for (let i = 0; i <= 2000; i++) {
+      const sp = i / 2000;
+      const w = splashAt(cal, sp, vp);
+      if (w > 0 && w < 1) visible.push(sp);
+      peak = Math.max(peak, Math.sin(Math.PI * w));
+    }
+    assert.ok(visible.length > 0 && peak > 0.95, `${vp.w}×${vp.h}: no se ve (pico ${peak.toFixed(2)})`);
+    // Todo dentro de un mismo tramo entre dos estaciones.
+    const gap = STATIONS.findIndex(([, p1], i) => i < STATIONS.length - 1 && visible[0] > p1 && visible[0] < STATIONS[i + 1][0]);
+    assert.ok(gap >= 0, `${vp.w}×${vp.h}: empieza en ${visible[0]}, fuera de un tramo entre estaciones`);
+    const [lo, hi] = [STATIONS[gap][1], STATIONS[gap + 1][0]];
+    assert.ok(visible.every((sp) => sp > lo && sp < hi), `${vp.w}×${vp.h}: se ve en más de un tramo`);
   }
 });
