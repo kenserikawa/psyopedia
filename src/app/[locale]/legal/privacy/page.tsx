@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
+import { Container } from "@/components/layout/Container";
 
 const CONTACT_EMAIL = "contact@psyopedia.org";
 
@@ -106,20 +107,30 @@ export default async function PrivacyPage({
   const c = content[locale] ?? content.en;
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-3xl font-bold">{c.title}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{c.updated}</p>
-      <p className="mt-6 text-muted-foreground">{c.intro}</p>
-      {c.sections.map((section) => (
-        <section key={section.heading} className="mt-8">
-          <h2 className="text-xl font-semibold">{section.heading}</h2>
-          {section.paragraphs.map((paragraph) => (
-            <p key={paragraph} className="mt-3 leading-relaxed text-muted-foreground">
-              {paragraph}
-            </p>
-          ))}
-        </section>
-      ))}
-    </div>
+    // El mismo ritmo vertical que la ficha, la otra página de lectura.
+    <Container size="page" className="py-10 md:py-16">
+      <header>
+        <h1 className="text-[40px] leading-[1.1] font-medium tracking-[-0.02em] text-balance break-words text-ink md:text-[48px]">
+          {c.title}
+        </h1>
+        <p className="mt-4 font-label text-[11px] leading-5 tracking-[0.14em] uppercase text-muted-foreground">
+          {c.updated}
+        </p>
+      </header>
+      {/* Tipografía de lectura de la ficha (OperationBody): 19–20px, interlineado amplio y h2 de 26px con aire. */}
+      <div className="mt-10 text-[19px] leading-relaxed break-words text-foreground md:text-[20px]">
+        <p>{c.intro}</p>
+        {c.sections.map((section) => (
+          <section key={section.heading} className="mt-10">
+            <h2 className="text-[26px] leading-tight font-medium tracking-[-0.02em] text-ink">{section.heading}</h2>
+            {section.paragraphs.map((paragraph) => (
+              <p key={paragraph} className="mt-5">
+                {paragraph}
+              </p>
+            ))}
+          </section>
+        ))}
+      </div>
+    </Container>
   );
 }
