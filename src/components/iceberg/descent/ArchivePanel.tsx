@@ -14,7 +14,8 @@ export interface ArchiveStats {
 
 /**
  * Panel claro que sube sobre el final del descenso. Es de servidor: el
- * contenido y las cifras llegan en el HTML aunque no cargue el JS.
+ * contenido y las cifras llegan en el HTML aunque no cargue el JS. Su solape
+ * (-mt-[30vh]) es la cola del perfil en vertical (--tail en descent.module.css).
  */
 export default async function ArchivePanel({ locale, stats }: { locale: string; stats: ArchiveStats }) {
   const t = await getTranslations({ locale, namespace: "iceberg.descent" });

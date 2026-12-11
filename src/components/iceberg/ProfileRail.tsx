@@ -19,6 +19,8 @@ const RAIL_H = 5 * 44;
 const RAIL_W = 52;
 /** Margen alrededor de la silueta, en px de imagen. */
 const PAD = 40;
+/** Del final del texto al centro de la etiqueta: media etiqueta (9 px) y 8 de aire. */
+const LABEL_CLEAR = 17;
 const ICE = "#e4f4ff";
 const GLINT = "#8fd8ff";
 
@@ -52,6 +54,13 @@ export default function ProfileRail({ calibration: cal, onSelectLevel, reducedMo
 
   useEffect(() => {
     const code = (level: number) => t("descent.levelCode", { level });
+    // Borde superior del minimapa en px del escenario. El raíl va centrado en
+    // 50 % − fold/2 y fold no cambia con la barra (lvh − svh): solo al redimensionar.
+    let navTop = 0;
+    const measure = () => {
+      if (navRef.current) navTop = navRef.current.offsetTop - RAIL_H / 2;
+    };
+    measure();
     const update = ({ scrollProgress: sp, activeLevel }: { scrollProgress: number; activeLevel: number }) => {
       const stage = navRef.current?.offsetParent as HTMLElement | null;
       const rect = viewRef.current;
@@ -82,17 +91,30 @@ export default function ProfileRail({ calibration: cal, onSelectLevel, reducedMo
         if (label.textContent !== text) label.textContent = text;
         label.style.right = `${RAIL_W - ((x0 - box.x) / box.w) * RAIL_W + 4}px`;
         const mid = (((y0 + y1) / 2 - box.y) / box.h) * RAIL_H;
-        // «Estás aquí» es largo y coincide con la visión: nunca por encima del final
-        // de su texto (--copy-bottom, en px del escenario; el raíl está centrado en
-        // 50vh − fold/2). Los códigos caben junto al recuadro sin tocar nada.
-        label.style.top = approach
-          ? `max(${mid}px, calc(var(--copy-bottom, -100vh) + 17px - 50vh + var(--fold, 0px) / 2 + ${RAIL_H / 2}px))`
-          : `${mid}px`;
+        // La etiqueta sale a la izquierda del minimapa, sobre la columna del texto.
+        // El descenso escribe dónde acaba el texto que se ve (--copy-bottom, px del
+        // escenario; sin texto no está): el centro de la etiqueta no sube de ahí.
+        // «Estás aquí» baja hasta ese suelo (en la aproximación no hay dots); el
+        // código, que repite el chip de la estación, se oculta si no cabe a su altura.
+        const copy = parseFloat(stage.style.getPropertyValue("--copy-bottom"));
+        const floor = Number.isFinite(copy) ? copy - navTop + LABEL_CLEAR : -Infinity;
+        label.style.top = `${approach ? Math.max(mid, floor) : mid}px`;
+        const fits = approach || mid >= floor;
+        if (label.style.visibility !== (fits ? "" : "hidden")) label.style.visibility = fits ? "" : "hidden";
       }
       buttonRefs.current.forEach((b, i) => b?.setAttribute("aria-current", activeLevel === i + 1 ? "true" : "false"));
     };
     update(useIcebergStore.getState());
-    return useIcebergStore.subscribe(update);
+    const onResize = () => {
+      measure();
+      update(useIcebergStore.getState());
+    };
+    window.addEventListener("resize", onResize);
+    const unsubscribe = useIcebergStore.subscribe(update);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("resize", onResize);
+    };
   }, [cal, box, reducedMotion, t]);
 
   return (

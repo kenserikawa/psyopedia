@@ -8,6 +8,8 @@ import {
   STATIONS,
   coverFit,
   depthAt,
+  descendProgress,
+  dotIn,
   frameIndex,
   jumpProgress,
   labelRect,
@@ -16,6 +18,8 @@ import {
   placeLabels,
   pointInPolygon,
   scrub,
+  stationText,
+  visionText,
 } from "./iceberg-descent";
 
 const steps = Array.from({ length: 1001 }, (_, i) => i / 1000);
@@ -51,6 +55,34 @@ test("levelAt y jumpProgress: cada salto cae dentro de su meseta y su nivel", ()
     assert.ok(j > p0 && j < p1);
     assert.equal(levelAt(j), n + 1);
     assert.equal(depthAt(j), n + 1);
+  });
+});
+
+test("descendProgress (la pista del hero) aterriza con la visión entera y antes del nivel 1", () => {
+  const { vIn, vOut } = visionText(descendProgress);
+  assert.equal(vIn, 1);
+  assert.equal(vOut, 0);
+  assert.ok(descendProgress < STATIONS[0][0]);
+  for (const d of [-0.002, 0.002]) {
+    assert.equal(visionText(descendProgress + d).vIn, 1);
+    assert.equal(visionText(descendProgress + d).vOut, 0);
+  }
+});
+
+test("jumpProgress aterriza con la estación asentada: texto entero y nítido, todos los dots dentro", () => {
+  STATIONS.forEach((_, i) => {
+    const j = jumpProgress(i + 1);
+    const { tIn, tOut } = stationText(j, i);
+    assert.equal(tIn, 1, `nivel ${i + 1}: el texto no ha terminado de entrar`);
+    assert.equal(tOut, 0, `nivel ${i + 1}: el texto ya está saliendo`);
+    for (const count of [1, 7, 13, 17, 40]) {
+      for (let di = 0; di < count; di++) assert.equal(dotIn(j, i, di, count), 1, `nivel ${i + 1}: dot ${di}/${count}`);
+    }
+    // Margen para el redondeo del scroll a px (una centésima ≈ 60 px a 568 de alto).
+    for (const d of [-0.002, 0.002]) {
+      assert.equal(stationText(j + d, i).tIn, 1);
+      assert.equal(stationText(j + d, i).tOut, 0);
+    }
   });
 });
 

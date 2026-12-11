@@ -11,6 +11,8 @@ import {
   clamp,
   coverFit,
   depthAt,
+  descendProgress,
+  dotIn,
   ease,
   focusXAt,
   frameIndex,
@@ -22,6 +24,8 @@ import {
   placeLabels,
   scrub,
   seg,
+  stationText,
+  visionText,
   type Orientation,
   type Rect,
 } from "@/lib/iceberg-descent";
@@ -93,6 +97,16 @@ function atmosphere(depth: number) {
     grain: lerp(a.grain, b.grain, f),
     particles: lerp(a.particleDensity, b.particleDensity, f),
   };
+}
+
+/**
+ * Px de scroll que recorren el progreso 0…1: el alto de la historia menos una
+ * pantalla y menos la cola (--tail), el tramo final en el que el escenario ya
+ * no cambia y el panel del archivo sube sobre él.
+ */
+function scrollRange(story: HTMLElement): number {
+  const tail = story.querySelector<HTMLElement>("[data-r=tail]")?.offsetHeight ?? 0;
+  return story.offsetHeight - window.innerHeight - tail;
 }
 
 /** Texto partido en palabras (y en líneas por `\n`) para entrar palabra a palabra. */
@@ -181,7 +195,7 @@ export default function DescentJourney({ operations, locale }: Props) {
     const story = storyRef.current;
     if (!story) return 0;
     // Posición en el documento: offsetTop es relativo a .descent y no cuenta la cabecera del sitio.
-    return story.getBoundingClientRect().top + window.scrollY + sp * (story.offsetHeight - window.innerHeight);
+    return story.getBoundingClientRect().top + window.scrollY + sp * scrollRange(story);
   }, []);
 
   const jumpToLevel = useCallback(
@@ -190,6 +204,11 @@ export default function DescentJourney({ operations, locale }: Props) {
     },
     [progressTarget, reducedMotion],
   );
+
+  // La pista del hero: baja hasta la visión, la primera parada del descenso.
+  const descend = useCallback(() => {
+    window.scrollTo({ top: progressTarget(descendProgress), behavior: reducedMotion ? "instant" : "smooth" });
+  }, [progressTarget, reducedMotion]);
 
   const scrollToTop = useCallback(() => {
     window.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
@@ -333,6 +352,10 @@ export default function DescentJourney({ operations, locale }: Props) {
     let lineLength = 0;
     let stationFits: ReturnType<typeof coverFit>[] = [];
     let plateStation = -1;
+    /** Perfil: dónde acaba cada bloque de texto (lo mide layoutProfile). */
+    let copyBottoms: { vision: number; stations: number[]; cred: number } | null = null;
+    /** Perfil: el --copy-bottom escrito en el escenario; -1 sin texto a la vista, null sin escribir. */
+    let copyBottom: number | null = null;
     const preloaded = new Set<number>();
 
     const setVis = (el: HTMLElement | SVGElement, on: boolean) => {
@@ -427,12 +450,12 @@ export default function DescentJourney({ operations, locale }: Props) {
         el.dataset.ready = "1";
       });
       rendererRef.current?.resize();
-      // Dónde acaba el texto de la visión: el minimapa pone «Estás aquí» por debajo
-      // si a su altura lo pisaría (móviles bajos). La caja no se mueve en vertical.
-      stage.style.setProperty(
-        "--copy-bottom",
-        `${Math.round(vision.getBoundingClientRect().bottom - stage.getBoundingClientRect().top)}px`,
-      );
+      // Dónde acaba cada bloque de texto (visión, estaciones, final), en px del
+      // escenario: la etiqueta del minimapa no sube por encima del que se ve. Sin
+      // transformaciones (offset*): sus capas son absolutas y cubren el escenario.
+      const bottomOf = (el: HTMLElement) => Math.round(el.offsetTop + el.offsetHeight);
+      copyBottoms = { vision: bottomOf(vision), stations: stations.map(({ el }) => bottomOf(el)), cred: bottomOf(cred) };
+      copyBottom = null;
 
       // Final: cada fila a la altura de su franja en la vista general de salida.
       const end = viewAt(PROFILE, 1, vp);
@@ -495,7 +518,7 @@ export default function DescentJourney({ operations, locale }: Props) {
 
     /* ── Estado del bucle ── */
     const progressNow = () => {
-      const range = story.offsetHeight - window.innerHeight;
+      const range = scrollRange(story);
       return range > 0 ? clamp(-story.getBoundingClientRect().top / range) : 0;
     };
     let sp = progressNow();
@@ -627,6 +650,8 @@ export default function DescentJourney({ operations, locale }: Props) {
       const footFade = rm ? 1 - h : 1 - seg(sp, 0.008, 0.04);
       caption.style.opacity = String(footFade);
       hint.style.opacity = String(footFade);
+      // Es un botón: transparente no debe recibir toques ni foco.
+      setVis(hint, footFade > 0);
       // Al principio la cabecera del sitio empuja el escenario: lo que va anclado
       // abajo sube lo mismo para no quedar bajo el pliegue.
       const pushed = Math.max(0, story.getBoundingClientRect().top);
@@ -669,10 +694,13 @@ export default function DescentJourney({ operations, locale }: Props) {
       if (mist) mist.style.opacity = String(1 - seg(sp, 0.3, 0.34));
 
       // Visión (durante la aproximación).
-      const vIn = rm ? (sp > 0.09 && sp < 0.18 ? 1 : 0) : seg(sp, 0.07, 0.13);
-      const vOut = rm ? 0 : seg(sp, 0.16, 0.19);
+      const vision01 = visionText(sp);
+      const vIn = rm ? (sp > 0.09 && sp < 0.18 ? 1 : 0) : vision01.vIn;
+      const vOut = rm ? 0 : vision01.vOut;
       visionWords.forEach((w, i) => {
-        const k = rm ? vIn : clamp(vIn * 1.6 - i * 0.08);
+        // Escalonado proporcional al número de palabras: con un paso fijo por
+        // palabra, a partir de la novena no llegaban nunca a verse enteras.
+        const k = rm ? vIn : clamp(vIn * 1.6 - (i / visionWords.length) * 0.6);
         w.style.opacity = String(k * (1 - vOut));
         w.style.transform = rm ? "" : `translate3d(0, ${(1 - k) * 30 - vOut * 60}px, 0)`;
         w.style.filter = rm ? "" : `blur(${(1 - k) * 12 + vOut * 14}px)`;
@@ -683,6 +711,8 @@ export default function DescentJourney({ operations, locale }: Props) {
         el.style.transform = rm ? "" : `translateY(${-vOut * 50}px)`;
       }
       setVis(vision, vIn > 0 && vOut < 1);
+      // El bloque de texto a la vista (perfil): el minimapa no pone su etiqueta encima.
+      let copy = vIn > 0 && vOut < 1 ? (copyBottoms?.vision ?? -1) : -1;
 
       // Banco de bruma / turbidez detrás del texto de cada estación.
       let fg = 0;
@@ -716,8 +746,9 @@ export default function DescentJourney({ operations, locale }: Props) {
       // Estaciones: texto y dots.
       stations.forEach(({ el, head, words }, i) => {
         const [p0, p1] = STATIONS[i];
-        const tIn = rm ? (sp >= p0 - 0.03 && sp < p1 + 0.005 ? 1 : 0) : seg(sp, p0 - 0.03, p0 + 0.035);
-        const tOut = rm ? 0 : seg(sp, p1 - 0.02, p1 + 0.005);
+        const phase = stationText(sp, i);
+        const tIn = rm ? (phase.tIn > 0 && phase.tOut < 1 ? 1 : 0) : phase.tIn;
+        const tOut = rm ? 0 : phase.tOut;
         const ho = clamp(tIn * 2 - 0.2) * (1 - tOut);
         for (const hd of head) {
           hd.style.opacity = String(rm ? tIn : ho);
@@ -731,6 +762,7 @@ export default function DescentJourney({ operations, locale }: Props) {
           w.style.filter = rm ? "" : `blur(${(1 - k) * 6 + tOut * 10}px)`;
         });
         setVis(el, tIn > 0 && tOut < 1);
+        if (tIn > 0 && tOut < 1) copy = copyBottoms?.stations[i] ?? -1;
 
         const group = groups[i];
         if (!group) return;
@@ -752,9 +784,8 @@ export default function DescentJourney({ operations, locale }: Props) {
             btn.style.top = `${y}px`;
           });
         }
-        const delta = 0.03 / (group.dots.length || 1);
         group.dots.forEach((btn, di) => {
-          const k = rm ? (active ? 1 : 0) : seg(sp, p0 + di * delta, p0 + di * delta + 0.015);
+          const k = rm ? (active ? 1 : 0) : dotIn(sp, i, di, group.dots.length);
           const s = k * (1 - tOut);
           btn.style.transform =
             rm || profile ? `scale(${s})` : `translate3d(${sx * -8}px, ${sy * -6}px, 0) scale(${s})`;
@@ -767,6 +798,12 @@ export default function DescentJourney({ operations, locale }: Props) {
       cred.style.transform = rm ? "" : `translateY(${(1 - sIn) * 30}px)`;
       cred.style.filter = rm || sIn === 1 ? "" : `blur(${(1 - sIn) * 8}px)`;
       setVis(cred, sIn > 0);
+      if (sIn > 0) copy = copyBottoms?.cred ?? -1;
+      if (profile && copy !== copyBottom) {
+        copyBottom = copy;
+        if (copy < 0) stage.style.removeProperty("--copy-bottom");
+        else stage.style.setProperty("--copy-bottom", `${copy}px`);
+      }
       const cIn = ease(seg(sp, 0.87, 0.92));
       card.style.opacity = String(cIn);
       card.style.transform = rm
@@ -828,12 +865,18 @@ export default function DescentJourney({ operations, locale }: Props) {
     window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointer, { passive: true });
     document.fonts?.ready.then(() => layout());
+    // Sin overflow: clip (Safari < 16) el escenario aún se puede desplazar: se devuelve a su sitio.
+    const unscroll = () => {
+      if (stage.scrollLeft || stage.scrollTop) stage.scrollTo(0, 0);
+    };
+    stage.addEventListener("scroll", unscroll, { passive: true });
 
     return () => {
       stop();
       observer.disconnect();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
+      stage.removeEventListener("scroll", unscroll);
     };
   }, [orientation, profile, plates, reducedMotion, lowPower, noHover, total, progressTarget]);
 
@@ -985,10 +1028,10 @@ export default function DescentJourney({ operations, locale }: Props) {
             <p data-r="caption" className={styles.caption}>
               {t("caption")}
             </p>
-            <p data-r="hint" className={styles.hint}>
+            <button type="button" data-r="hint" className={styles.hint} onClick={descend}>
               <span className={styles.hintIcon} aria-hidden />
               {t("scrollHint")}
-            </p>
+            </button>
           </div>
 
           {/* L2: visión */}
@@ -1080,6 +1123,8 @@ export default function DescentJourney({ operations, locale }: Props) {
           <div data-r="splash" className={styles.splash} aria-hidden />
           {/* Mide --fold (la barra del navegador) para colocar las filas del final */}
           <div data-r="fold" className={styles.foldProbe} aria-hidden />
+          {/* Mide --tail, la cola del recorrido (ver scrollRange) */}
+          <div data-r="tail" className={styles.tailProbe} aria-hidden />
 
           {/* 11 · Expediente, raíl de profundidad (el minimapa en vertical) y subir */}
           <ClassifiedPanel operations={operations} />
