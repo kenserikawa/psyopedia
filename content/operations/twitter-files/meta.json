@@ -1,0 +1,108 @@
+{
+  "slug": "twitter-files",
+  "slugEs": "archivos-de-twitter",
+  "title": "Twitter Files",
+  "titleEs": "Archivos de Twitter",
+  "aliases": [
+    "The Twitter Files",
+    "#TwitterFiles"
+  ],
+  "icebergLevel": 3,
+  "era": "DIGITAL_AGE",
+  "types": [
+    "INFLUENCE_OP",
+    "PROPAGANDA"
+  ],
+  "actors": [
+    "Twitter",
+    "FBI",
+    "U.S. Central Command"
+  ],
+  "targets": [
+    "Social media users",
+    "Foreign social media users"
+  ],
+  "outcome": "PARTIAL",
+  "status": "LEAKED",
+  "excerpt": "Internal Twitter documents that Elon Musk handed to selected writers in 2022–2023, among them a 2017 Pentagon request to whitelist Arabic-language accounts that later hid their military ties.",
+  "excerptEs": "Documentos internos de Twitter que Elon Musk entregó a escritores elegidos en 2022-2023; entre ellos, la petición del Pentágono en 2017 de proteger cuentas en árabe que luego ocultaron su vínculo militar.",
+  "publishedAt": "2026-12-13",
+  "tags": [
+    "censorship",
+    "social-media",
+    "fbi",
+    "military"
+  ],
+  "related": [
+    "narrative-control",
+    "operation-earnest-voice"
+  ],
+  "sources": [
+    {
+      "url": "https://theintercept.com/2022/12/20/twitter-dod-us-military-accounts/",
+      "title": "Twitter Aided the Pentagon in Its Covert Online Propaganda Campaign (The Intercept, December 2022)",
+      "type": "JOURNALISM",
+      "credibility": 4
+    },
+    {
+      "url": "https://purl.stanford.edu/nj914nx9540",
+      "title": "Unheard Voice: Evaluating five years of pro-Western covert influence operations (Graphika and Stanford Internet Observatory, August 2022)",
+      "type": "ACADEMIC",
+      "credibility": 4
+    },
+    {
+      "url": "https://www.stripes.com/theaters/us/2022-09-19/pentagon-clandestine-psychological-operations-7388658.html",
+      "title": "Pentagon opens sweeping review of clandestine psychological operations (The Washington Post, via Stars and Stripes, September 2022)",
+      "type": "JOURNALISM",
+      "credibility": 4
+    },
+    {
+      "url": "https://www.racket.news/p/capsule-summaries-of-all-twitter",
+      "title": "Capsule Summaries of All Twitter Files Threads to Date (Racket News, 2023)",
+      "type": "JOURNALISM",
+      "credibility": 3
+    },
+    {
+      "url": "https://www.govinfo.gov/content/pkg/CHRG-118hhrg51505/html/CHRG-118hhrg51505.htm",
+      "title": "Hearing on the Weaponization of the Federal Government, Serial No. 118-7 (House Judiciary Committee, March 2023)",
+      "type": "GOVERNMENT",
+      "credibility": 5
+    },
+    {
+      "url": "https://www.govinfo.gov/content/pkg/CHRG-118hhrg50898/html/CHRG-118hhrg50898.htm",
+      "title": "Protecting Speech from Government Interference and Social Media Bias, Part I: Twitter's Role in Suppressing the Biden Laptop Story (House Oversight Committee, February 2023)",
+      "type": "GOVERNMENT",
+      "credibility": 5
+    },
+    {
+      "url": "https://www.factcheck.org/2023/02/fbi-reimbursed-twitter-for-providing-user-information/",
+      "title": "FBI Reimbursed Twitter for Providing User Information (FactCheck.org, February 2023)",
+      "type": "JOURNALISM",
+      "credibility": 4
+    },
+    {
+      "url": "https://leadstories.com/hoax-alert/2022/12/fact-check-some-deleted-tweets-violated-twitter-terms-of-service-they-do-not-represent-biden-team-trying-to-suppress-political-speech.html",
+      "title": "Fact Check: Some Deleted Tweets Violated Twitter Terms Of Service, They Do NOT Represent Biden Team Trying To Suppress Political Speech (Lead Stories, December 2022)",
+      "type": "JOURNALISM",
+      "credibility": 3
+    },
+    {
+      "url": "https://www.supremecourt.gov/opinions/23pdf/23-411_3dq3.pdf",
+      "title": "Murthy v. Missouri, No. 23-411 (US Supreme Court, June 2024)",
+      "type": "GOVERNMENT",
+      "credibility": 5
+    },
+    {
+      "url": "https://www.justice.gov/opa/pr/justice-department-settles-lawsuits-challenging-biden-administrations-alleged-social-media",
+      "title": "Justice Department Settles Lawsuits Challenging Biden Administration's Alleged Social Media Coercion and Deplatforming (US Department of Justice, March 2026)",
+      "type": "GOVERNMENT",
+      "credibility": 5
+    },
+    {
+      "url": "https://firstamendment.mtsu.edu/article/missouri-v-biden-consent-decree-2026/",
+      "title": "Missouri v. Biden, Consent Decree (2026) (The First Amendment Encyclopedia, Middle Tennessee State University)",
+      "type": "ACADEMIC",
+      "credibility": 4
+    }
+  ]
+}
