@@ -34,6 +34,7 @@ There is no `npm run start`: the build is plain HTML. Preview it by serving `out
 - `content/tags.json` — tag dictionary `{ "<slug>": { "name", "nameEs" } }`
 - `content/actors.json` — Spanish names for every actor/target value `{ "<English value>": "<Spanish>" }`; a test fails if a value in `content/operations` has no entry. `localizeActor()` / `getActorOptions()` read it; URLs keep the English value
 - `content/operations/<slug>/meta.json` + `body.en.md` + `body.es.md` — one folder per operation; folder name = English slug
+- Bodies are not full Markdown: `OperationBody` understands only `## ` headings, `- ` list items, `**bold**` (`src/lib/body-markup.ts`, cut along the redaction bars) and plain paragraphs; anything else shows literally
 - `src/lib/content/`: `enums.ts` and `types.ts` (client-safe), `schema.ts` (Zod), `load.ts` (`loadContent(dir)`, throws `ContentError` naming file and field), `index.ts` (server-only API: `getHomepageData`, `getCatalogSummaries`, `getDistinctActors`, `getOperationForLocale`, `getAllOperationSlugs`, `getIcebergData`)
 - `related` is declared once and shown on both operations
 - An invalid content file stops `npm test` and the build

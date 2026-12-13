@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { redactLine, type Run } from "@/lib/body-markup";
 import { createRedactor } from "@/lib/redaction";
 import { cn } from "@/lib/utils";
 
@@ -8,8 +9,25 @@ interface OperationBodyProps {
 }
 
 /**
+ * Tramos de una línea: la negrita va en <strong>, a 600 como los títulos de lista.
+ * Hereda el color: la barra del tachado es currentColor y debe tapar igual la negrita.
+ */
+function inline(runs: Run[]): ReactNode[] {
+  return runs.map((run, index) =>
+    run.bold ? (
+      <strong key={index} className="font-semibold">
+        {run.text}
+      </strong>
+    ) : (
+      <Fragment key={index}>{run.text}</Fragment>
+    ),
+  );
+}
+
+/**
  * Cuerpo de la ficha con un parser mínimo: «## » es un <h2>, «- » un elemento
- * de lista y el resto, párrafos. Sin HTML crudo: todo llega a React como texto.
+ * de lista, «**texto**» negrita (src/lib/body-markup.ts) y el resto, párrafos.
+ * Sin HTML crudo: todo llega a React como texto.
  * Tipografía de lectura: 19–20px, interlineado ~1.6 y encabezados con aire.
  * Párrafos y listas se abren tachados y se desclasifican en 1,5 s como mucho
  * (src/lib/redaction.ts); los encabezados quedan limpios.
@@ -20,12 +38,12 @@ export function OperationBody({ content, className }: OperationBodyProps) {
   const redact = createRedactor(content);
 
   const redacted = (line: string) =>
-    redact(line).map((segment, index) =>
+    redactLine(redact, line).map((segment, index) =>
       segment.delay === undefined ? (
-        <Fragment key={index}>{segment.text}</Fragment>
+        <Fragment key={index}>{inline(segment.runs)}</Fragment>
       ) : (
         <span key={index} className="redact" style={{ animationDelay: `${segment.delay}ms` }}>
-          {segment.text}
+          {inline(segment.runs)}
         </span>
       ),
     );
